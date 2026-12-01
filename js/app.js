@@ -494,6 +494,9 @@ async function demarrerCollecte() {
     collecteActive = true;
 collecteEnCoursPourEcran = true;
 
+    // Autorise le signal sonore d'alerte à partir du clic de démarrage.
+    activerAudioAlerteGPS();
+
     await activerVerrouEcran();
 
 

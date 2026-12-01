@@ -82,6 +82,23 @@ let dernierPointCollecte = null;
 
 const DISTANCE_MINI = 3;      // seuil anti-jitter (mètres)
 
+// Surveillance du GPS pendant une collecte
+const DELAI_SURVEILLANCE_GPS = 60000;       // 60 secondes
+const DELAI_VERIFICATION_GPS = 15000;       // délai maximal d'une vérification ponctuelle
+const DELAI_APRES_RELANCE_GPS = 60000;      // délai accordé après une relance
+const INTERVALLE_CONTROLE_GPS = 5000;       // contrôle interne toutes les 5 secondes
+const INTERVALLE_BIPS_GPS = 120000;         // rappel sonore toutes les 2 minutes
+
+let dernierePositionWatchGPS = null;
+let prochaineVerificationGPS = null;
+let surveillanceGPSActive = false;
+let verificationPonctuelleGPS = false;
+let relanceGPSEnAttente = false;
+let alerteGPSActive = false;
+let dernierBipGPS = 0;
+let contexteAudioGPS = null;
+let elementAlerteGPS = null;
+
 
 function mettreAJourPositionGPS(latitude, longitude) {
     
@@ -240,181 +257,313 @@ function preparerCollecte() {
 }
 
 
-function testerGPS() {
+function traiterPositionGPS(position) {
 
-   
+    latitudeGPS = position.coords.latitude;
+    longitudeGPS = position.coords.longitude;
 
+    horodatagePositionGPS = position.timestamp || Date.now();
+    precisionPositionGPS = position.coords.accuracy;
+    altitudeGPS = position.coords.altitude;
+    altitudePrecisionGPS = position.coords.altitudeAccuracy;
 
-// Évite un double démarrage du watchPosition
-if (suiviGPS) {
+    // Une position obtenue confirme que le GPS répond à nouveau.
+    prochaineVerificationGPS = Date.now() + DELAI_SURVEILLANCE_GPS;
+    relanceGPSEnAttente = false;
+    masquerAlerteGPS();
 
-    
-
-    return;
-}
-
-    // Nouvelle trace de collecte
-
-
-
-    // Démarrage du GPS
-    
-
-
-    suiviGPS = navigator.geolocation.watchPosition(
-
-        function(position) {
-                 
-            latitudeGPS =
-                position.coords.latitude;
-
-            longitudeGPS =
-                position.coords.longitude;
-
-// Premier centrage de la carte hors connexion sur le GPS
-if (
-    carteHorsLigne &&
-    !carteHorsLigneCentreeGPS &&
-    document.getElementById("cdsi_cartes").style.display !== "none"
-) {
-    carteHorsLigne.setView(
-        [latitudeGPS, longitudeGPS],
-        15
-    );
-
-    carteHorsLigneCentreeGPS = true;
-}
-
-            horodatagePositionGPS =
-    position.timestamp || Date.now();
-
-precisionPositionGPS =
-    position.coords.accuracy;
-
-            altitudeGPS =
-                position.coords.altitude;
-
-            altitudePrecisionGPS =
-                position.coords.altitudeAccuracy;    
-          
-            let precision =
-                Math.round(
-                    position.coords.accuracy
-                );
-            const tdbAltitude = document.getElementById("tdbAltitude");
-
-if (altitudeGPS != null) {
-
-    let texteAltitude =
-        "⛰️ " +
-        Math.round(altitudeGPS) +
-        " m";
-
-    if (altitudePrecisionGPS != null) {
-
-        texteAltitude +=
-            " ± " +
-            Math.round(altitudePrecisionGPS) +
-            " m";
-
+    // Premier centrage de la carte hors connexion sur le GPS
+    if (
+        carteHorsLigne &&
+        !carteHorsLigneCentreeGPS &&
+        document.getElementById("cdsi_cartes").style.display !== "none"
+    ) {
+        carteHorsLigne.setView([latitudeGPS, longitudeGPS], 15);
+        carteHorsLigneCentreeGPS = true;
     }
 
-    tdbAltitude.textContent =
-        texteAltitude;
+    const precision = Math.round(position.coords.accuracy);
+    const tdbAltitude = document.getElementById("tdbAltitude");
 
-} else {
+    if (tdbAltitude) {
+        if (altitudeGPS != null) {
+            let texteAltitude = "⛰️ " + Math.round(altitudeGPS) + " m";
+            if (altitudePrecisionGPS != null) {
+                texteAltitude += " ± " + Math.round(altitudePrecisionGPS) + " m";
+            }
+            tdbAltitude.textContent = texteAltitude;
+        } else {
+            tdbAltitude.textContent = "⛰️ ---";
+        }
+    }
 
-    tdbAltitude.textContent =
-        "⛰️ ---";
+    // ----- Etat du GPS -----
+    const etatGPS = document.getElementById("etatGPS");
+    if (etatGPS) {
+        if (precision <= 15) {
+            etatGPS.textContent = "🟢 GPS précision - de 15 m (" + precision + " m)";
+        } else if (precision <= 50) {
+            etatGPS.textContent = "🟡 GPS précision 15 à 50 m (" + precision + " m)";
+        } else {
+            etatGPS.textContent = "🔴 GPS précision + à 50 m (" + precision + " m)";
+        }
+    }
 
-}
+    const etatGPSCollecte = document.getElementById("etatGPSCollecte");
+    if (etatGPSCollecte) {
+        etatGPSCollecte.textContent = "🟢 GPS";
+    }
 
-                // ----- Etat du GPS -----
+    if (typeof verifierDemarrage === "function") {
+        verifierDemarrage();
+    }
 
-const etatGPS = document.getElementById("etatGPS");
-
-if (precision <= 15) {
-
-    etatGPS.textContent =
-        "🟢 GPS précision - de 15 m (" + precision + " m)";
-
-} else if (precision <= 50) {
-
-    etatGPS.textContent =
-          "🟡 GPS précision 15 à 50 m (" + precision + " m)";
-
-
-} else {
-
-    etatGPS.textContent =
-        "🔴 GPS précision + à 50 m (" + precision + " m)";
-
-}
-
-verifierDemarrage();
-
-
-
-// ----- Ecart au GPX -----
-
-const tdbEcart =
-    document.getElementById("tdbEcart");
-
-if (
-    typeof pointsTrace !== "undefined" &&
-    pointsTrace.length > 1
-) {
-
-    let resultat =
-        segmentLePlusProcheGPX(
-            L.latLng(
-                latitudeGPS,
-                longitudeGPS
-            )
+    // ----- Ecart au GPX -----
+    const tdbEcart = document.getElementById("tdbEcart");
+    if (
+        tdbEcart &&
+        typeof pointsTrace !== "undefined" &&
+        pointsTrace.length > 1
+    ) {
+        const resultat = segmentLePlusProcheGPX(
+            L.latLng(latitudeGPS, longitudeGPS)
         );
+        tdbEcart.textContent = Math.round(resultat.distance) + " m";
+    } else if (tdbEcart) {
+        tdbEcart.textContent = "--";
+    }
 
-    tdbEcart.textContent =
-        Math.round(
-            resultat.distance
-        ) + " m";
-
-} else {
-
-    tdbEcart.textContent = "--";
-
+    mettreAJourPositionGPS(latitudeGPS, longitudeGPS);
+    mettreAJourTraceCollecte(
+        latitudeGPS,
+        longitudeGPS,
+        altitudeGPS,
+        altitudePrecisionGPS
+    );
 }
 
-mettreAJourPositionGPS(
-    latitudeGPS,
-    longitudeGPS
-);
+function activerAudioAlerteGPS() {
 
-mettreAJourTraceCollecte(
-    latitudeGPS,
-    longitudeGPS,
-    altitudeGPS,
-    altitudePrecisionGPS
-);
+    const AudioContextDisponible =
+        window.AudioContext || window.webkitAudioContext;
 
+    if (!AudioContextDisponible) {
+        console.warn("CDSI69 : audio d'alerte non disponible sur ce navigateur.");
+        return;
+    }
+
+    try {
+        if (!contexteAudioGPS) {
+            contexteAudioGPS = new AudioContextDisponible();
+        }
+        if (contexteAudioGPS.state === "suspended") {
+            // Appel effectué à la suite d'une action de l'utilisateur.
+            contexteAudioGPS.resume().catch(function(erreur) {
+                console.warn("CDSI69 : activation audio impossible.", erreur);
+            });
+        }
+    } catch (erreur) {
+        console.warn("CDSI69 : initialisation audio impossible.", erreur);
+    }
+}
+
+function emettreBipsAlerteGPS() {
+
+    activerAudioAlerteGPS();
+    if (!contexteAudioGPS || contexteAudioGPS.state !== "running") return;
+
+    const maintenant = contexteAudioGPS.currentTime;
+
+    [0, 0.32].forEach(function(decalage) {
+        const oscillateur = contexteAudioGPS.createOscillator();
+        const volume = contexteAudioGPS.createGain();
+        oscillateur.type = "sine";
+        oscillateur.frequency.value = 880;
+        volume.gain.setValueAtTime(0.0001, maintenant + decalage);
+        volume.gain.exponentialRampToValueAtTime(0.22, maintenant + decalage + 0.025);
+        volume.gain.exponentialRampToValueAtTime(0.0001, maintenant + decalage + 0.22);
+        oscillateur.connect(volume);
+        volume.connect(contexteAudioGPS.destination);
+        oscillateur.start(maintenant + decalage);
+        oscillateur.stop(maintenant + decalage + 0.24);
+    });
+}
+
+function afficherAlerteGPS() {
+
+    if (!elementAlerteGPS) {
+        elementAlerteGPS = document.createElement("div");
+        elementAlerteGPS.id = "alerteInterruptionGPS";
+        elementAlerteGPS.setAttribute("role", "alert");
+        elementAlerteGPS.style.cssText =
+            "position:fixed;top:10px;left:4%;width:92%;box-sizing:border-box;" +
+            "z-index:30000;background:#b42318;color:white;padding:14px 12px;" +
+            "border:2px solid white;border-radius:8px;text-align:center;" +
+            "font-size:17px;font-weight:bold;box-shadow:0 2px 10px #555;";
+        document.body.appendChild(elementAlerteGPS);
+    }
+
+    elementAlerteGPS.textContent =
+        "⚠️ ALERTE GPS : aucune position reçue. Vérifiez le téléphone et le signal GPS.";
+
+    elementAlerteGPS.style.display = "block";
+    alerteGPSActive = true;
+
+    const maintenant = Date.now();
+    if (maintenant - dernierBipGPS >= INTERVALLE_BIPS_GPS) {
+        emettreBipsAlerteGPS();
+        dernierBipGPS = maintenant;
+    }
+
+    const etatGPSCollecte = document.getElementById("etatGPSCollecte");
+    if (etatGPSCollecte) {
+        etatGPSCollecte.textContent = "🔴 GPS interrompu";
+    }
+}
+
+function masquerAlerteGPS() {
+
+    if (elementAlerteGPS) {
+        elementAlerteGPS.style.display = "none";
+    }
+
+    alerteGPSActive = false;
+    dernierBipGPS = 0;
+
+    const etatGPSCollecte = document.getElementById("etatGPSCollecte");
+    if (etatGPSCollecte) {
+        etatGPSCollecte.textContent = "🟢 GPS";
+    }
+}
+
+function relancerSuiviGPS() {
+
+    if (suiviGPS !== null) {
+        navigator.geolocation.clearWatch(suiviGPS);
+        suiviGPS = null;
+    }
+
+    // Redémarre un seul watchPosition : jamais deux suivis simultanés.
+    lancerSuiviGPS();
+}
+
+function lancerSuiviGPS() {
+
+    if (!navigator.geolocation) {
+        console.error("CDSI69 : géolocalisation indisponible.");
+        return;
+    }
+
+    if (suiviGPS !== null) return;
+
+    suiviGPS = navigator.geolocation.watchPosition(
+        function(position) {
+            dernierePositionWatchGPS = Date.now();
+            traiterPositionGPS(position);
         },
-
-       function(erreur) {
-
-            console.log(
-                "Erreur GPS : " + erreur.code
-            );
-
+        function(erreur) {
+            console.warn("CDSI69 : erreur GPS watchPosition :", erreur.code, erreur.message);
         },
-
         {
             enableHighAccuracy: true,
             maximumAge: 0,
             timeout: 100000
         }
-
     );
-
 }
+
+function verifierReceptionGPS() {
+
+    // Le suivi GPS reste démarré dès l'ouverture de l'application,
+    // mais la surveillance et les alertes ne concernent que les collectes.
+    if (typeof collecteEnCoursPourEcran === "undefined" || collecteEnCoursPourEcran !== true) {
+        if (alerteGPSActive) masquerAlerteGPS();
+        prochaineVerificationGPS = null;
+        relanceGPSEnAttente = false;
+        return;
+    }
+
+    if (verificationPonctuelleGPS || !navigator.geolocation) return;
+
+    const maintenant = Date.now();
+
+    if (prochaineVerificationGPS === null) {
+        const derniereActivite = dernierePositionWatchGPS || maintenant;
+        prochaineVerificationGPS = derniereActivite + DELAI_SURVEILLANCE_GPS;
+    }
+
+    if (maintenant < prochaineVerificationGPS) return;
+
+    verificationPonctuelleGPS = true;
+
+    // Important : on vérifie d'abord si le téléphone sait encore obtenir
+    // une position. Cela évite de prendre une pause immobile pour une panne.
+    navigator.geolocation.getCurrentPosition(
+        function(position) {
+            verificationPonctuelleGPS = false;
+            traiterPositionGPS(position);
+
+            // Si le watch n'a rien transmis depuis 60 s, on le renouvelle
+            // discrètement. La position ponctuelle est aussi intégrée à la trace.
+            if (
+                dernierePositionWatchGPS === null ||
+                Date.now() - dernierePositionWatchGPS >= DELAI_SURVEILLANCE_GPS
+            ) {
+                relancerSuiviGPS();
+                dernierePositionWatchGPS = Date.now();
+            }
+        },
+        function(erreur) {
+            verificationPonctuelleGPS = false;
+            console.warn("CDSI69 : vérification GPS ponctuelle en échec :", erreur.code);
+
+            if (!relanceGPSEnAttente) {
+                // Première vérification en échec : relance silencieuse.
+                relanceGPSEnAttente = true;
+                relancerSuiviGPS();
+                prochaineVerificationGPS = Date.now() + DELAI_APRES_RELANCE_GPS;
+                return;
+            }
+
+            // La relance n'a pas rétabli de position : on prévient le randonneur.
+            afficherAlerteGPS();
+            relancerSuiviGPS();
+            prochaineVerificationGPS = Date.now() + DELAI_APRES_RELANCE_GPS;
+        },
+        {
+            enableHighAccuracy: true,
+            maximumAge: 0,
+            timeout: DELAI_VERIFICATION_GPS
+        }
+    );
+}
+
+function testerGPS() {
+
+    // Évite un double démarrage du watchPosition.
+    lancerSuiviGPS();
+
+    if (!surveillanceGPSActive) {
+        surveillanceGPSActive = true;
+        setInterval(verifierReceptionGPS, INTERVALLE_CONTROLE_GPS);
+    }
+}
+
+// Le premier geste de l'utilisateur pendant une collecte permet aussi
+// de réactiver le contexte audio si Android l'a suspendu.
+document.addEventListener("pointerdown", function() {
+    if (typeof collecteEnCoursPourEcran !== "undefined" && collecteEnCoursPourEcran === true) {
+        activerAudioAlerteGPS();
+    }
+}, { passive: true });
+
+// Après une reprise de collecte, le clic sur « Reprendre » déverrouille
+// également l'audio, même si la page vient d'être rechargée.
+document.addEventListener("click", function() {
+    if (typeof collecteEnCoursPourEcran !== "undefined" && collecteEnCoursPourEcran === true) {
+        activerAudioAlerteGPS();
+    }
+});
 
 async function mettreAJourBatterie() {
 
