@@ -154,6 +154,9 @@ function sauvegarderCollecte() {
 
     traceParcourue,
 
+    // Toutes les mesures GPS reçues, indépendamment du filtre de 3 mètres.
+    mesuresAltimetriques: mesuresAltimetriques || [],
+
     contenuGPX,
 
     waypoints: waypoints.map(wp => {
@@ -261,7 +264,10 @@ function restaurerCollecte(collecte) {
 }
 
     distanceCollecte = collecte.distanceCollecte;
-    traceParcourue = collecte.traceParcourue;
+    traceParcourue = collecte.traceParcourue || [];
+    mesuresAltimetriques = Array.isArray(collecte.mesuresAltimetriques)
+        ? collecte.mesuresAltimetriques
+        : [];
     contenuGPX = collecte.contenuGPX;
 
     if (contenuGPX) {

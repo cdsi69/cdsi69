@@ -120,6 +120,40 @@ function exporterGPX(collecte, pourZIP = false) {
     gpx += '</trkseg>\n';
     gpx += '</trk>\n';
 
+    // =============================================
+    // Trace complète des mesures GPS (sans filtre de distance)
+    // =============================================
+
+    const mesures = collecte.mesuresAltimetriques || [];
+    if (mesures.length > 0) {
+        gpx += '<trk>\n';
+        gpx += '<name>Mesures GPS complètes - profil altimétrique</name>\n';
+        gpx += '<trkseg>\n';
+
+        for (let i = 0; i < mesures.length; i++) {
+            const mesure = mesures[i];
+            if (mesure.latitude == null || mesure.longitude == null) continue;
+            if (!Number.isFinite(Number(mesure.latitude)) ||
+                !Number.isFinite(Number(mesure.longitude))) continue;
+
+            gpx += '<trkpt lat="' + Number(mesure.latitude) + '" lon="' +
+                Number(mesure.longitude) + '">';
+
+            if (mesure.altitude != null && Number.isFinite(Number(mesure.altitude))) {
+                gpx += '<ele>' + Number(mesure.altitude) + '</ele>';
+            }
+            if (mesure.timestamp != null) {
+                const dateMesure = new Date(Number(mesure.timestamp));
+                if (!Number.isNaN(dateMesure.getTime())) {
+                    gpx += '<time>' + dateMesure.toISOString() + '</time>';
+                }
+            }
+            gpx += '</trkpt>\n';
+        }
+
+        gpx += '</trkseg>\n';
+        gpx += '</trk>\n';
+    }
 
     // =============================================
     // Waypoints CDSI69

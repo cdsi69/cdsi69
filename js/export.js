@@ -83,6 +83,11 @@ function construireObjetCollecte() {
 
         traceParcourue: [...getTraceParcourue()],
 
+        // Historique complet des mesures GPS pour le calcul altimétrique et le GPX.
+        mesuresAltimetriques: (mesuresAltimetriques || []).map(function(m) {
+            return { ...m };
+        }),
+
         waypoints: waypoints.map(function (wp) {
 
                  return {

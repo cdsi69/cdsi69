@@ -73,6 +73,8 @@ let suiviGPS = null;
 let marqueurGPS = null;
 let traceMarcheur = null;
 let traceParcourue = [];
+// Historique altimétrique indépendant de la trace filtrée (toutes les positions reçues).
+let mesuresAltimetriques = [];
 let distanceTotale = 0;      // mètres réellement parcourus
 let dernierPointGPS = null;  // dernier point retenu
 let distanceCollecte = 0;
@@ -234,6 +236,7 @@ function preparerCollecte() {
     distanceCollecte = 0;
     dernierPointCollecte = null;
     traceParcourue = [];
+    mesuresAltimetriques = [];
     afficherDistanceCollecte();
 
     if (groupeWaypoints) {
@@ -266,6 +269,18 @@ function traiterPositionGPS(position) {
     precisionPositionGPS = position.coords.accuracy;
     altitudeGPS = position.coords.altitude;
     altitudePrecisionGPS = position.coords.altitudeAccuracy;
+
+    // Conserver chaque mesure GPS pendant la collecte, même si le déplacement
+    // est inférieur au filtre de 3 m utilisé pour la trace rouge.
+    if (collecteEnCoursPourEcran === true) {
+        mesuresAltimetriques.push({
+            latitude: latitudeGPS,
+            longitude: longitudeGPS,
+            altitude: altitudeGPS,
+            altitudePrecision: altitudePrecisionGPS,
+            timestamp: horodatagePositionGPS
+        });
+    }
 
     // Une position obtenue confirme que le GPS répond à nouveau.
     prochaineVerificationGPS = Date.now() + DELAI_SURVEILLANCE_GPS;
@@ -620,79 +635,98 @@ function getDistanceCollecte() {
     return distanceCollecte;
 }
 
-function calculerDenivele(trace) {
+// Calcul altimétrique : moyenne glissante sur 5 mesures, puis seuil de
+// confirmation de 10 m avec hystérésis pour éviter de compter le bruit GPS.
+function calculerBilanAltimetrique(mesures) {
+    const resultatVide = {
+        denivelePositif: 0,
+        deniveleNegatif: 0,
+        altitudeMin: null,
+        altitudeMax: null,
+        nombreMesures: 0
+    };
 
-    if (!trace || trace.length < 2) {
+    if (!Array.isArray(mesures) || mesures.length === 0) return resultatVide;
 
-        return {
-            denivelePositif: 0,
-            deniveleNegatif: 0,
-            altitudeMin: null,
-            altitudeMax: null
-        };
+    const valides = mesures.filter(function(m) {
+        return m && m.altitude !== null && m.altitude !== undefined &&
+            Number.isFinite(Number(m.altitude));
+    });
+    if (valides.length === 0) return resultatVide;
 
-    }
+    const altitudes = valides.map(function(m) { return Number(m.altitude); });
+    const lissees = altitudes.map(function(_alt, index) {
+        const debut = Math.max(0, index - 2);
+        const fin = Math.min(altitudes.length - 1, index + 2);
+        let somme = 0;
+        let nombre = 0;
+        for (let j = debut; j <= fin; j++) {
+            somme += altitudes[j];
+            nombre++;
+        }
+        return somme / nombre;
+    });
 
+    const altitudeMin = Math.min.apply(null, lissees);
+    const altitudeMax = Math.max.apply(null, lissees);
+    const seuil = 10;
     let denivelePositif = 0;
     let deniveleNegatif = 0;
+    let sens = 0; // 0 indéterminé, 1 montée, -1 descente
+    let minimumInitial = lissees[0];
+    let maximumInitial = lissees[0];
+    let ancrage = lissees[0];
+    let extreme = lissees[0];
 
-    let altitudeMin = Infinity;
-    let altitudeMax = -Infinity;
+    for (let i = 1; i < lissees.length; i++) {
+        const altitude = lissees[i];
 
-    let altitudePrecedente = null;
+        if (sens === 0) {
+            if (altitude < minimumInitial) minimumInitial = altitude;
+            if (altitude > maximumInitial) maximumInitial = altitude;
 
-    for (let i = 0; i < trace.length; i++) {
-
-        const altitude = trace[i].altitude;
-
-        if (altitude == null) {
+            if (altitude - minimumInitial >= seuil) {
+                sens = 1;
+                ancrage = minimumInitial;
+                extreme = altitude;
+            } else if (maximumInitial - altitude >= seuil) {
+                sens = -1;
+                ancrage = maximumInitial;
+                extreme = altitude;
+            }
             continue;
         }
 
-        // Altitudes extrêmes
-        if (altitude < altitudeMin) {
-            altitudeMin = altitude;
-        }
-
-        if (altitude > altitudeMax) {
-                 altitudeMax = altitude;
-        }
-
-        // Première altitude exploitable
-        if (altitudePrecedente === null) {
-            altitudePrecedente = altitude;
-            continue;
-        }
-
-        const difference =
-            altitude - altitudePrecedente;
-
-        // On ignore les variations inférieures à 2 m
-        if (difference > 2) {
-
-            denivelePositif += difference;
-
-            altitudePrecedente = altitude;
-
-        } else if (difference < -2) {
-
-            deniveleNegatif -= difference;
-
-            altitudePrecedente = altitude;
+        if (sens === 1) {
+            if (altitude > extreme) extreme = altitude;
+            if (extreme - altitude >= seuil) {
+                denivelePositif += extreme - ancrage;
+                ancrage = extreme;
+                extreme = altitude;
+                sens = -1;
+            }
+        } else {
+            if (altitude < extreme) extreme = altitude;
+            if (altitude - extreme >= seuil) {
+                deniveleNegatif += ancrage - extreme;
+                ancrage = extreme;
+                extreme = altitude;
+                sens = 1;
+            }
         }
     }
 
+    // Comptabiliser la dernière pente même si aucun retournement de 10 m
+    // n'est intervenu avant la fin de la collecte.
+    if (sens === 1) denivelePositif += Math.max(0, extreme - ancrage);
+    if (sens === -1) deniveleNegatif += Math.max(0, ancrage - extreme);
+
     return {
-        denivelePositif:
-            Math.round(denivelePositif),
-
-        deniveleNegatif:
-            Math.round(deniveleNegatif),
-            
-        altitudeMin:
-            Math.round(altitudeMin),
-
-        altitudeMax:
-            Math.round(altitudeMax)
+        denivelePositif: Math.round(denivelePositif),
+        deniveleNegatif: Math.round(deniveleNegatif),
+        altitudeMin: Math.round(altitudeMin),
+        altitudeMax: Math.round(altitudeMax),
+        nombreMesures: valides.length
     };
 }
+

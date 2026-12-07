@@ -845,6 +845,7 @@ function reinitialiserVariables() {
     distanceCollecte = 0;
     dernierPointCollecte = null;
     traceParcourue = [];
+    mesuresAltimetriques = [];
     afficherDistanceCollecte();
 }
 
@@ -1050,95 +1051,16 @@ function fermerFenetreFinCollecte() {
             .classList.add("cache");
 }
 
-const SEUIL_DENIVELE = 10;
-
 function calculerDenivele(trace) {
-
-    let denivelePositif = 0;
-    let deniveleNegatif = 0;
-
-    let altitudeReference = null;
-    let precisionReference = null;
-
-    trace.forEach(function(point) {
-
-        // Vérifier l'altitude
-        if (
-            point.altitude === null ||
-            point.altitude === undefined ||
-            point.altitude === ""
-        ) {
-            return;
-        }
-
-        const altitude = Number(point.altitude);
-
-        if (!Number.isFinite(altitude)) {
-            return;
-        }
-
-        // Récupérer la précision verticale
-        const precision =
-            point.altitudePrecision != null &&
-            Number.isFinite(Number(point.altitudePrecision))
-                ? Number(point.altitudePrecision)
-                : null;
-
-        // Première altitude exploitable
-        if (altitudeReference === null) {
-
-            altitudeReference = altitude;
-            precisionReference = precision;
-
-            return;
-        }
-
-        // Différence d'altitude
-        const difference =
-            altitude - altitudeReference;
-
-        // Seuil adapté à la précision des deux mesures
-        let seuil = SEUIL_DENIVELE;
-
-        if (precision !== null) {
-            seuil = Math.max(seuil, precision);
-        }
-
-        if (precisionReference !== null) {
-            seuil = Math.max(seuil, precisionReference);
-        }
-
-        // Ne retenir que les variations significatives
-        if (Math.abs(difference) >= seuil) {
-
-            if (difference > 0) {
-
-                denivelePositif += difference;
-
-            } else {
-
-                deniveleNegatif += Math.abs(difference);
-
-            }
-
-            altitudeReference = altitude;
-            precisionReference = precision;
-        }
-
-    });
-
-    return {
-
-        denivelePositif: denivelePositif,
-        deniveleNegatif: deniveleNegatif
-
-    };
+    // Compatibilité avec les éventuels appels existants.
+    return calculerBilanAltimetrique(trace || []);
 }
 
 function calculerStatistiquesCollecte(collecte) {
 
-    const denivele =
-        calculerDenivele(collecte.traceParcourue || []);
+    const denivele = calculerBilanAltimetrique(
+        collecte.mesuresAltimetriques || []
+    );
 
     let distanceAgglo = 0;
     let distanceHorsAgglo = 0;
@@ -1224,7 +1146,9 @@ function calculerStatistiquesCollecte(collecte) {
         pourcentageNonRevetu,
 
         denivelePositif: denivele.denivelePositif,
-        deniveleNegatif: denivele.deniveleNegatif
+        deniveleNegatif: denivele.deniveleNegatif,
+        altitudeMin: denivele.altitudeMin,
+        altitudeMax: denivele.altitudeMax
 
     };
 
@@ -1447,11 +1371,10 @@ donnees.push([
     "",
     "",
     "",
-    "Dénivelé : +" +
-    stats.denivelePositif.toFixed(0) +
-    " m / -" +
-    stats.deniveleNegatif.toFixed(0) +
-    " m"
+    "D+ : " + stats.denivelePositif.toFixed(0) + " m / " +
+    "D- : " + stats.deniveleNegatif.toFixed(0) + " m / " +
+    "Altitude min. : " + (stats.altitudeMin == null ? "--" : stats.altitudeMin + " m") + " / " +
+    "Altitude max. : " + (stats.altitudeMax == null ? "--" : stats.altitudeMax + " m")
 ]);
 
 const distanceKm = stats.distanceTotale / 1000;
