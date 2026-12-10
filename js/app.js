@@ -1,5 +1,5 @@
 /*    CDSI69
-    Version : 2.16- novembre 2026
+     Version : 2.17 -- décembre 2026
     Fichier : package.json
 
     Auteurs :

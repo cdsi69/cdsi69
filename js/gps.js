@@ -1,5 +1,5 @@
 /*    CDSI69
-    Version : 2.16- novembre 2026
+     Version : 2.17 -- décembre 2026
     Fichier : package.json
 
     Auteurs :
@@ -297,21 +297,26 @@ function traiterPositionGPS(position) {
         carteHorsLigneCentreeGPS = true;
     }
 
-    const precision = Math.round(position.coords.accuracy);
-    const tdbAltitude = document.getElementById("tdbAltitude");
+ const precision = Math.round(position.coords.accuracy);
+const tdbAltitude = document.getElementById("tdbAltitude");
 
-    if (tdbAltitude) {
-        if (altitudeGPS != null) {
-            let texteAltitude = "⛰️ " + Math.round(altitudeGPS) + " m";
-            if (altitudePrecisionGPS != null) {
-                texteAltitude += " ± " + Math.round(altitudePrecisionGPS) + " m";
-            }
-            tdbAltitude.textContent = texteAltitude;
-        } else {
-            tdbAltitude.textContent = "⛰️ ---";
-        }
-    }
+if (tdbAltitude) {
+    const precisionVerticaleAffichee =
+        altitudePrecisionGPS == null ||
+        !Number.isFinite(Number(altitudePrecisionGPS))
+            ? "indisponible (" + String(altitudePrecisionGPS) + ")"
+            : "± " + Number(altitudePrecisionGPS).toFixed(1) + " m";
 
+    const altitudeAffichee = altitudeGPS != null
+        ? "⛰️ " + Math.round(altitudeGPS) + " m"
+        : "⛰️ ---";
+
+    tdbAltitude.innerHTML =
+        altitudeAffichee +
+        "<br><small>Précision verticale reçue : " +
+        precisionVerticaleAffichee +
+        "</small>";
+}
     // ----- Etat du GPS -----
     const etatGPS = document.getElementById("etatGPS");
     if (etatGPS) {

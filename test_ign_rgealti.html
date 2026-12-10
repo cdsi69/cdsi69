@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test IGN RGE ALTI</title>
+<style>body{font-family:Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;line-height:1.45}button{padding:10px 16px;font-size:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f4f6;padding:14px;border-radius:6px;min-height:80px}.note{background:#fff7df;padding:12px;border-left:4px solid #d59b20}</style></head>
+<body>
+<h1>Test IGN – Recherche des dalles RGE ALTI</h1>
+<p>Ce test consulte uniquement l'API IGN. Il ne modifie pas CDSI69 et ne télécharge aucun fichier altimétrique.</p>
+<p>La recherche porte sur une petite zone de test autour de Tarare (Rhône).</p>
+<button id="test">Lancer le test IGN</button>
+<p id="status">En attente du test.</p>
+<p><strong>Adresse interrogée :</strong></p><pre id="url"></pre>
+<p><strong>Réponse de l'IGN :</strong></p><pre id="result">Aucune réponse pour le moment.</pre>
+<div class="note"><strong>Important :</strong> ouvrez cette page depuis une adresse HTTPS hébergée (par exemple GitHub Pages). Un lancement direct depuis le disque (file://) ne reproduirait pas correctement le contexte de CDSI69.</div>
+<script>
+document.getElementById('test').addEventListener('click', async () => {
+  const polygon = '4.40,45.88;4.46,45.88;4.46,45.92;4.40,45.92;4.40,45.88';
+  const params = new URLSearchParams({polygon, lang:'fre', page:'1', limit:'50'});
+  const url = 'https://data.geopf.fr/telechargement/resource/RGEALTI?' + params.toString();
+  const status = document.getElementById('status');
+  const result = document.getElementById('result');
+  document.getElementById('url').textContent = url;
+  status.textContent = 'Test en cours…';
+  result.textContent = 'Interrogation en cours…';
+  try {
+    const response = await fetch(url);
+    const body = await response.text();
+    status.textContent = response.ok ? 'Réponse reçue : HTTP '+response.status+' — lecture autorisée.' : 'Réponse du serveur : HTTP '+response.status;
+    result.textContent = 'Type : '+(response.headers.get('content-type')||'non indiqué')+'\n\n'+body.slice(0,18000)+(body.length>18000?'\n\n[Réponse tronquée]':'');
+  } catch (e) {
+    status.textContent = 'Échec de la requête depuis le navigateur.';
+    result.textContent = String(e)+'\n\nSi Firefox indique une erreur CORS dans la console, cela confirme que la page ne peut pas lire directement cette réponse IGN.';
+  }
+});
+</script></body></html>
