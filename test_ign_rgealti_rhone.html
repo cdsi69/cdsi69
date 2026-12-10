@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test IGN RGE ALTI – Rhône</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:950px;margin:24px auto;padding:0 16px;line-height:1.45;color:#222}
+button{padding:10px 14px;margin:4px 6px 8px 0;font-size:15px;cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f4f6;padding:12px;border-radius:6px;max-height:420px;overflow:auto}
+.card{border:1px solid #ccc;border-radius:8px;padding:14px;margin:14px 0}
+.entry{border-top:1px solid #ddd;padding:10px 0}.entry:first-child{border-top:0}
+a{overflow-wrap:anywhere}.muted{color:#555}.good{color:#176b35;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>Test IGN – RGE ALTI dans le Rhône</h1>
+<p>Cette page interroge le catalogue de téléchargement IGN pour le département du Rhône (D069). Elle ne modifie pas CDSI69 et ne télécharge aucun fichier altimétrique.</p>
+<div class="card">
+<strong>Choisissez une recherche :</strong><br>
+<button data-format="ASC">Rhône – format ASC</button>
+<button data-format="TIFF">Rhône – format TIFF</button>
+<button data-format="">Rhône – tous les formats</button>
+<p class="muted">Les recherches utilisent les filtres officiellement documentés « zone » et « format ». La résolution (1 m ou 5 m) sera identifiée dans les noms des ressources retournées.</p>
+</div>
+<p id="status">En attente du test.</p>
+<p><strong>Adresse interrogée :</strong></p><pre id="url">—</pre>
+<div class="card">
+<h2>Ressources trouvées</h2>
+<div id="entries">Aucune recherche effectuée.</div>
+</div>
+<details class="card">
+<summary><strong>Réponse XML brute de l'IGN</strong></summary>
+<pre id="raw">—</pre>
+</details>
+<script>
+const statusEl=document.getElementById('status');
+const entriesEl=document.getElementById('entries');
+const rawEl=document.getElementById('raw');
+const urlEl=document.getElementById('url');
+
+async function lancer(format){
+  const params=new URLSearchParams({zone:'D069',lang:'fre',page:'1',limit:'50'});
+  if(format) params.set('format',format);
+  const url='https://data.geopf.fr/telechargement/resource/RGEALTI?'+params.toString();
+  urlEl.textContent=url;
+  statusEl.textContent='Interrogation de l’IGN en cours…';
+  entriesEl.textContent='Chargement…';
+  rawEl.textContent='Chargement…';
+  try{
+    const response=await fetch(url);
+    const xmlText=await response.text();
+    rawEl.textContent=xmlText;
+    if(!response.ok){
+      statusEl.textContent='Réponse du serveur : HTTP '+response.status;
+      entriesEl.textContent=xmlText.slice(0,3000);
+      return;
+    }
+    const doc=new DOMParser().parseFromString(xmlText,'application/xml');
+    const parseError=doc.querySelector('parsererror');
+    if(parseError) throw new Error('La réponse reçue ne semble pas être un XML valide.');
+    const ns='http://www.w3.org/2005/Atom';
+    const nodes=Array.from(doc.getElementsByTagNameNS(ns,'entry'));
+    const total=doc.documentElement.getAttribute('gpf_dl:totalentries')||'non indiqué';
+    const pageCount=doc.documentElement.getAttribute('gpf_dl:pagecount')||'non indiqué';
+    statusEl.innerHTML='<span class="good">Réponse reçue : HTTP '+response.status+'</span> — '+nodes.length+' entrée(s) sur cette page ; total annoncé : '+total+' ; pages : '+pageCount+'.';
+    if(!nodes.length){
+      entriesEl.textContent='Aucune entrée dans cette réponse. Consultez le XML brut ci-dessous.';
+      return;
+    }
+    entriesEl.innerHTML='';
+    for(const node of nodes){
+      const title=node.getElementsByTagNameNS(ns,'title')[0]?.textContent||'(titre absent)';
+      const link=node.getElementsByTagNameNS(ns,'link')[0]?.getAttribute('href')||'';
+      const cats=Array.from(node.getElementsByTagName('*')).filter(e=>e.localName==='zone'||e.localName==='format'||e.localName==='editionDate').map(e=>e.localName+': '+(e.getAttribute('label')||e.textContent||e.getAttribute('term')||'')).join(' · ');
+      const div=document.createElement('div');div.className='entry';
+      const strong=document.createElement('strong');strong.textContent=title;div.appendChild(strong);
+      if(cats){const p=document.createElement('p');p.className='muted';p.textContent=cats;div.appendChild(p);}
+      if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent='Ouvrir la fiche de cette ressource';div.appendChild(a);}
+      entriesEl.appendChild(div);
+    }
+  }catch(err){
+    statusEl.textContent='Échec de la requête depuis le navigateur.';
+    entriesEl.textContent=String(err)+' — si Firefox signale une erreur CORS, copiez ce message.';
+    rawEl.textContent=String(err);
+  }
+}
+document.querySelectorAll('button[data-format]').forEach(b=>b.addEventListener('click',()=>lancer(b.dataset.format)));
+</script>
+</body></html>
