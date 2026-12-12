@@ -139,7 +139,7 @@ function sauvegarderCollecte() {
 
    const collecte = {
 
-    version: "2.13",
+    version: "V2.17",
 
     dateSauvegarde: Date.now(),
 
