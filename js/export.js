@@ -1,6 +1,6 @@
 /*ChatGPT
     CDSI69
-     Version : 2.17 -- décembre 2026
+     Version : 2.18 -- décembre 2026
     Fichier : package.json
 
     Auteurs :
@@ -60,9 +60,12 @@
 */
 function construireObjetCollecte() {
 //16 08 2026
-    const collecte = {
+   const collecte = {
 
-    version: "2.12",
+    version: "2.18",
+
+    identifiantCollecte: identifiantCollecte,
+    altimetrie: altimetrieCollecte,
 
     nomCollecte: nomCollecte,
     numeroWP: numeroWP,
@@ -96,6 +99,7 @@ function construireObjetCollecte() {
                 supprime: wp.supprime || false,
                 latitude: wp.latitude,
                 longitude: wp.longitude,
+                dateCreation: wp.dateCreation ?? null,
 
                 // Altitude et précision GPS
                 altitude: wp.altitude ?? null,

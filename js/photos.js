@@ -1,5 +1,5 @@
 /*    CDSI69
-     Version : 2.17 -- décembre 2026
+     Version : 2.18 -- décembre 2026
     Fichier : package.json
 
     Auteurs :
@@ -63,8 +63,10 @@
 // =====================================================
 
 const NOM_BDD_PHOTOS = "CDSI69_Photos";
-const VERSION_BDD_PHOTOS = 1;
+const VERSION_BDD_PHOTOS = 2;
+
 const NOM_MAGASIN_PHOTOS = "photos";
+const NOM_MAGASIN_GPS = "mesuresGPS";
 
 let bddPhotos = null;
 
@@ -76,7 +78,8 @@ let bddPhotos = null;
 function ouvrirBasePhotos() {
 
     return new Promise(function(resolve, reject) {
-     const requete = indexedDB.open(
+
+        const requete = indexedDB.open(
             NOM_BDD_PHOTOS,
             VERSION_BDD_PHOTOS
         );
@@ -85,6 +88,7 @@ function ouvrirBasePhotos() {
 
             const bdd = event.target.result;
 
+            // Magasin existant des photos : on le conserve.
             if (!bdd.objectStoreNames.contains(NOM_MAGASIN_PHOTOS)) {
 
                 bdd.createObjectStore(
@@ -94,11 +98,38 @@ function ouvrirBasePhotos() {
 
             }
 
+            // Nouveau magasin pour les mesures GPS.
+            if (!bdd.objectStoreNames.contains(NOM_MAGASIN_GPS)) {
+
+                const magasinGPS = bdd.createObjectStore(
+                    NOM_MAGASIN_GPS,
+                    {
+                        keyPath: "id",
+                        autoIncrement: true
+                    }
+                );
+
+                // Index permettant de retrouver les mesures
+                // appartenant à une collecte précise.
+                magasinGPS.createIndex(
+                    "collecteId",
+                    "collecteId",
+                    { unique: false }
+                );
+
+            }
+
         };
 
         requete.onsuccess = function(event) {
 
             bddPhotos = event.target.result;
+
+            // Fermer proprement cette connexion si une
+            // évolution ultérieure de la base est demandée.
+            bddPhotos.onversionchange = function() {
+                bddPhotos.close();
+            };
 
             resolve(bddPhotos);
 
@@ -113,7 +144,6 @@ function ouvrirBasePhotos() {
     });
 
 }
-
 // =====================================================
 // ENREGISTRER UNE PHOTO DANS INDEXEDDB
 // =====================================================
@@ -241,4 +271,149 @@ function supprimerPhotoDepuisBDD(id) {
         });
 
     });
-}    
+} 
+
+// =====================================================
+// CDSI69 - STOCKAGE DES MESURES GPS
+// =====================================================
+
+// Enregistrer immédiatement une mesure GPS.
+function enregistrerMesureGPSDansBDD(collecteId, mesure) {
+
+    return ouvrirBasePhotos().then(function(bdd) {
+
+        return new Promise(function(resolve, reject) {
+
+            const transaction = bdd.transaction(
+                [NOM_MAGASIN_GPS],
+                "readwrite"
+            );
+
+            const magasin = transaction.objectStore(
+                NOM_MAGASIN_GPS
+            );
+
+            magasin.add({
+                collecteId: collecteId,
+                mesure: { ...mesure },
+                dateEnregistrement: Date.now()
+            });
+
+            transaction.oncomplete = function() {
+                resolve();
+            };
+
+            transaction.onerror = function() {
+                reject(transaction.error);
+            };
+
+            transaction.onabort = function() {
+                reject(transaction.error);
+            };
+
+        });
+
+    });
+
+}
+
+
+// =====================================================
+// RÉCUPÉRER LES MESURES GPS D'UNE COLLECTE
+// =====================================================
+
+function recupererMesuresGPSDepuisBDD(collecteId) {
+
+    return ouvrirBasePhotos().then(function(bdd) {
+
+        return new Promise(function(resolve, reject) {
+
+            const transaction = bdd.transaction(
+                [NOM_MAGASIN_GPS],
+                "readonly"
+            );
+
+            const magasin = transaction.objectStore(
+                NOM_MAGASIN_GPS
+            );
+
+            const index = magasin.index("collecteId");
+
+            const requete = index.getAll(
+                IDBKeyRange.only(collecteId)
+            );
+
+            requete.onsuccess = function() {
+
+                const mesures = requete.result.map(function(element) {
+                    return element.mesure;
+                });
+
+                resolve(mesures);
+
+            };
+
+            requete.onerror = function() {
+                reject(requete.error);
+            };
+
+        });
+
+    });
+
+}
+
+
+// =====================================================
+// SUPPRIMER LES MESURES GPS D'UNE COLLECTE
+// =====================================================
+
+function supprimerMesuresGPSDepuisBDD(collecteId) {
+
+    return ouvrirBasePhotos().then(function(bdd) {
+
+        return new Promise(function(resolve, reject) {
+
+            const transaction = bdd.transaction(
+                [NOM_MAGASIN_GPS],
+                "readwrite"
+            );
+
+            const magasin = transaction.objectStore(
+                NOM_MAGASIN_GPS
+            );
+
+            const index = magasin.index("collecteId");
+
+            const requete = index.openCursor(
+                IDBKeyRange.only(collecteId)
+            );
+
+            requete.onsuccess = function(event) {
+
+                const curseur = event.target.result;
+
+                if (curseur) {
+                    curseur.delete();
+                    curseur.continue();
+                }
+
+            };
+
+            transaction.oncomplete = function() {
+                resolve();
+            };
+
+            transaction.onerror = function() {
+                reject(transaction.error);
+            };
+
+            transaction.onabort = function() {
+                reject(transaction.error);
+            };
+
+        });
+
+    });
+
+}

@@ -1,5 +1,5 @@
 /*    CDSI69
-     Version : 2.17 -- décembre 2026
+     Version : 2.18 -- décembre 2026
     Fichier : package.json
 
     Auteurs :
@@ -85,6 +85,7 @@ const etatGPS = document.getElementById("etatGPS");
 const nomTrace=document.getElementById('nomTrace');
 const btnCommencer=document.getElementById('btnCommencer');
 let nomCollecte = "";
+let identifiantCollecte = null;
 const informationsCollecte = {
 
     commune: "",
@@ -94,9 +95,32 @@ const informationsCollecte = {
     vitesse: 3.5
 
 };
+
+// =============================================
+// Identifiant unique d'une collecte
+// =============================================
+
+function creerIdentifiantCollecte() {
+
+    if (
+        window.crypto &&
+        typeof window.crypto.randomUUID === "function"
+    ) {
+        return window.crypto.randomUUID();
+    }
+
+    return (
+        Date.now().toString(36) +
+        "-" +
+        Math.random().toString(36).substring(2)
+    );
+
+}
+
 let collecteActive = null;
 let verrouEcran = null;
 let collecteEnCoursPourEcran = false;
+let collecteReprise = false;
 
 const COLONNES_EXCEL = [
     "WP",
@@ -115,7 +139,8 @@ const COLONNES_EXCEL = [
     "Latitude",
     "Longitude",
     "Altitude (m)",
-    "Écart altitude (m)"
+    "Écart altitude (m)",
+    "Date et heure de création"
 ];
 let photoEnCours = null;
 let referencePhotoEnCours = "";
@@ -462,12 +487,11 @@ async function demarrerCollecte() {
     // Vérification avant démarrage
     // =============================================
 
-    if (modeSansGPX.checked) {
+    const sansGPX = modeSansGPX.checked;
 
-        const nom =
-            document.getElementById("nomTrace")
-                .value
-                .trim();
+    if (sansGPX) {
+
+        const nom = document.getElementById("nomTrace").value.trim();
 
         if (nom === "") {
 
@@ -491,65 +515,69 @@ async function demarrerCollecte() {
 
     }
 
-    collecteActive = true;
-collecteEnCoursPourEcran = true;
+    // Identifiant unique de cette nouvelle collecte
+    identifiantCollecte = creerIdentifiantCollecte();
 
-    // Autorise le signal sonore d'alerte à partir du clic de démarrage.
+    collecteReprise = false;
+
+   
+
+    collecteActive = true;
+    collecteEnCoursPourEcran = true;
+
+    // Autorise le signal sonore d'alerte.
     activerAudioAlerteGPS();
 
     await activerVerrouEcran();
 
-
+    // =============================================
     // Changement d'écran
+    // =============================================
+
     prep.style.display = "none";
     collecte.style.display = "block";
 
-const blocEcart = document.getElementById("blocEcart");
+    const blocEcart = document.getElementById("blocEcart");
 
-if (modeSansGPX.checked) {
+    // =============================================
+    // Préparation selon le mode choisi
+    // =============================================
 
-    blocEcart.style.display = "none";
+    if (sansGPX) {
 
-    nouvelleCollecte();
-    reinitialiserGPX();
-    initialiserCarte();
+        blocEcart.style.display = "none";
 
-    
+        // Mémoriser le nom de la nouvelle trace
+        nomCollecte = document.getElementById("nomTrace").value.trim();
 
-} else {
+        // Réinitialiser la collecte et préparer la carte
+        nouvelleCollecte();
+        initialiserCarte();
 
-    blocEcart.style.display = "";
+    } else {
 
-}
-    // Si on crée une nouvelle trace, il faut créer la carte
+        blocEcart.style.display = "";
 
+    }
 
-if (modeSansGPX.checked) {
+    // Préparation de la collecte : une seule fois
+    preparerCollecte();
 
-    // On mémorise le nom AVANT de vider l'interface
-    nomCollecte = document.getElementById("nomTrace").value.trim();
+    // Mise à jour du nom affiché
+    const tdbCircuit = document.getElementById("tdbCircuit");
 
-    nouvelleCollecte();
-    initialiserCarte();
-}
+    if (tdbCircuit) {
+        tdbCircuit.textContent = nomCollecte;
+    }
 
-// Préparation d'une nouvelle collecte
-preparerCollecte();
+    // Démarrage de la sauvegarde automatique
+    demarrerSauvegardeAutomatique();
 
-const tdbCircuit = document.getElementById("tdbCircuit");
-
-if (tdbCircuit) {
-    tdbCircuit.textContent = nomCollecte;
-}
-
-// Préparation d'une nouvelle collecte
-preparerCollecte();
-
-// Démarrage de la sauvegarde automatique
-demarrerSauvegardeAutomatique();
-
+    // =============================================
     // Redessin de la carte
-    setTimeout(function () {
+    // =============================================
+
+    setTimeout(function() {
 
         if (carte) {
 
@@ -566,6 +594,7 @@ demarrerSauvegardeAutomatique();
     }, 200);
 
 }
+
 
 // ======================================================
 // OUTILS D'INTERFACE UTILISATEUR
@@ -839,6 +868,8 @@ function reinitialiserWaypoints() {
 function reinitialiserVariables() {
 // Waypoints
     numeroWP = 1;
+    identifiantCollecte = null;
+    collecteReprise = false;
     waypointCourant = null;
 
     // Distance parcourue
@@ -939,22 +970,59 @@ function continuerCollecte() {
 
 }
 
+
 async function archiverCollecte() {
 
     const collecte = construireObjetCollecte();
 
     // =============================================
+    // Calcul de l'altimétrie IGN
+    // =============================================
+
+    collecte.altimetrie = creerAltimetrieEnAttente();
+    altimetrieCollecte = collecte.altimetrie;
+
+    try {
+        document.getElementById("btnArchiverCollecte").disabled = true;
+        document.getElementById("btnArchiverCollecte").textContent = "Calcul IGN en cours…";
+
+       collecte.altimetrie = await calculerAltimetrieIGN(
+    collecte.traceParcourue || [],
+    collecte.waypoints || []
+);
+
+        altimetrieCollecte = collecte.altimetrie;
+
+    } catch (erreurAltimetrie) {
+
+        console.warn("CDSI69 : calcul IGN différé.", erreurAltimetrie);
+
+        collecte.altimetrie = creerAltimetrieEnAttente();
+        collecte.altimetrie.message = erreurAltimetrie.message;
+        altimetrieCollecte = collecte.altimetrie;
+
+    } finally {
+
+        document.getElementById("btnArchiverCollecte").disabled = false;
+        document.getElementById("btnArchiverCollecte").textContent =
+            "🏁 Terminer et archiver la collecte.";
+    }
+
+    // Conserver l'état altimétrique en cas d'échec
+    // ultérieur de création du ZIP.
+    sauvegarderCollecte();
+
+    // =============================================
     // Création et export du ZIP unique
     // =============================================
 
-   const contenuZip =
-    await exporterCollecteZIP(collecte);
+    const contenuZip = await exporterCollecteZIP(collecte);
 
     // =============================================
     // Si le ZIP n'a pas pu être créé
     // =============================================
 
-   if (!contenuZip) {
+    if (!contenuZip) {
 
         alert(
             "⚠️ La collecte n'a pas été supprimée.\n\n" +
@@ -969,60 +1037,69 @@ async function archiverCollecte() {
     // ZIP créé : collecte terminée
     // =============================================
 
-    
+   
+alert(
+    collecteReprise
+        ? "✅ Cette collecte reprise a été actualisée !\n\n" +
+          "Un nouveau fichier ZIP a été créé :\n\n" +
+          "📦 " + collecte.nomCollecte + ".zip\n\n" +
+          "Il contient les données complétées de votre collecte.\n\n" +
+          "⚠️ Votre navigateur a conservé l'ancienne archive et a ajouté « (1) » au nom du nouveau fichier.\n\n" +
+          "Conservez le nouveau fichier ZIP (celui qui porte « (1) ») et supprimez l'ancienne archive pour éviter toute confusion."
+        :
+          "✅ Cette collecte est terminée.\n\n" +
+          "Le fichier suivant a été créé :\n\n" +
+          "📦 " + collecte.nomCollecte + ".zip\n\n" +
+          "Il contient :\n" +
+          "• la sauvegarde CDSI69\n" +
+          "• le fichier Excel\n" +
+          "• le GPX enrichi\n" +
+          "• les photos dans le dossier Photos"
+          +
+          (collecte.altimetrie.statut === "calcule"
+              ? "\n\nDénivelé IGN calculé : D+ " +
+                collecte.altimetrie.denivelePositif.toFixed(0) +
+                " m / D− " +
+                collecte.altimetrie.deniveleNegatif.toFixed(0) +
+                " m."
+              : "\n\n⚠️ Le dénivelé IGN n’a pas pu être calculé. " +
+                "Il reste en attente.\n" +
+                "Vous pourrez lancer le calcul différé " +
+                "en rouvrant le fichier ZIP avec une connexion Internet.")
+);
 
 
-    alert(
-        "✅ Cette collecte est terminée.\n\n" +
-        "Le fichier suivant a été créé :\n\n" +
-        "📦 " +
-        collecte.nomCollecte +
-          ".zip\n\n" +
-        "Il contient :\n" +
-        "• la sauvegarde CDSI69\n" +
-        "• le fichier Excel\n" +
-        "• le GPX enrichi\n" +
-        "• les photos dans le dossier Photos"
-    );
+    // =============================================
+    // Téléchargement du ZIP
+    // =============================================
+
+    const url = URL.createObjectURL(contenuZip);
+
+    const lien = document.createElement("a");
+
+    lien.href = url;
+    lien.download = collecte.nomCollecte + ".zip";
+    lien.style.display = "none";
+
+    document.body.appendChild(lien);
+    lien.click();
+    document.body.removeChild(lien);
+
+    setTimeout(function() {
+        URL.revokeObjectURL(url);
+    }, 1000);
 
     // =============================================
     // Nettoyage après réussite
     // =============================================
-// =============================================
-// Téléchargement du ZIP
-// =============================================
 
-const url =
-    URL.createObjectURL(contenuZip);
+    collecteActive = false;
+    arreterSauvegardeAutomatique();
+    collecteEnCoursPourEcran = false;
 
-const lien =
-    document.createElement("a");
+    await libererVerrouEcran();
 
-lien.href = url;
-
-lien.download =
-    collecte.nomCollecte + ".zip";
-
-lien.style.display = "none";
-
-document.body.appendChild(lien);
-
-lien.click();
-
-document.body.removeChild(lien);
-
-setTimeout(function() {
-
-    URL.revokeObjectURL(url);
-
-}, 1000);
-
-collecteActive = false;
-arreterSauvegardeAutomatique();
-collecteEnCoursPourEcran = false;
-await libererVerrouEcran();
-
-    nettoyerCollecteInterrompue();
+    await nettoyerCollecteInterrompue();
 
     reinitialiserVariables();
     reinitialiserTrace();
@@ -1032,17 +1109,15 @@ await libererVerrouEcran();
     fermerFenetreFinCollecte();
     majInterface();
 
-    document.getElementById("cdsi_preparation").style.display =
-        "block";
-
-    document.getElementById("cdsi_collecte").style.display =
-        "none";
+    document.getElementById("cdsi_preparation").style.display = "block";
+    document.getElementById("cdsi_collecte").style.display = "none";
 
     document.getElementById("nomTrace").value = "";
 
     document.getElementById("nomGPX").textContent =
         "Aucun circuit sélectionné";
 }
+
 
 
 function fermerFenetreFinCollecte() {
@@ -1058,9 +1133,23 @@ function calculerDenivele(trace) {
 
 function calculerStatistiquesCollecte(collecte) {
 
-    const denivele = calculerBilanAltimetrique(
+    let denivele;
+
+if (
+    collecte.altimetrie &&
+    collecte.altimetrie.statut === "calcule"
+) {
+    denivele = {
+        denivelePositif: collecte.altimetrie.denivelePositif,
+        deniveleNegatif: collecte.altimetrie.deniveleNegatif,
+        altitudeMin: collecte.altimetrie.altitudeMin,
+        altitudeMax: collecte.altimetrie.altitudeMax
+    };
+} else {
+    denivele = calculerBilanAltimetrique(
         collecte.mesuresAltimetriques || []
     );
+}
 
     let distanceAgglo = 0;
     let distanceHorsAgglo = 0;
@@ -1481,25 +1570,32 @@ collecte.waypoints.forEach(function (wp, index) {
     // WP normal
 
     // Altitude du WP
-const altitudeWP =
-    wp.altitude != null &&
-    Number.isFinite(Number(wp.altitude))
-        ? Number(wp.altitude)
-        : null;
+const altitudeIGN = collecte.altimetrie?.altitudesWaypoints?.find(
+    resultat => String(resultat.numero) === String(wp.numero)
+)?.altitude;
 
-// Altitude du WP précédent
-const wpPrecedent =
-    index > 0
-        ? collecte.waypoints[index - 1]
-        : null;
+const altitudeWP =
+    altitudeIGN != null && Number.isFinite(Number(altitudeIGN))
+        ? Number(altitudeIGN)
+        : wp.altitude != null && Number.isFinite(Number(wp.altitude))
+            ? Number(wp.altitude)
+            : null;
+
+const wpPrecedent = index > 0 ? collecte.waypoints[index - 1] : null;
+
+const altitudeIGNPrecedente = wpPrecedent
+    ? collecte.altimetrie?.altitudesWaypoints?.find(
+        resultat => String(resultat.numero) === String(wpPrecedent.numero)
+    )?.altitude
+    : null;
 
 const altitudePrecedente =
-    wpPrecedent &&
-    wpPrecedent.supprime !== true &&
-    wpPrecedent.altitude != null &&
-    Number.isFinite(Number(wpPrecedent.altitude))
-        ? Number(wpPrecedent.altitude)
-        : null;
+    altitudeIGNPrecedente != null && Number.isFinite(Number(altitudeIGNPrecedente))
+        ? Number(altitudeIGNPrecedente)
+        : wpPrecedent && wpPrecedent.supprime !== true &&
+            wpPrecedent.altitude != null && Number.isFinite(Number(wpPrecedent.altitude))
+            ? Number(wpPrecedent.altitude)
+            : null;
 
 // Écart d'altitude entre les deux WP
 const ecartAltitude =
@@ -1559,11 +1655,15 @@ Number.isFinite(Number(wp.longitude))
     ? Number(Number(wp.longitude).toFixed(6))
     : "",
 
-        altitudeWP !== null
+           altitudeWP !== null
             ? Number(altitudeWP.toFixed(1))
             : "",
 
-        ecartAltitude
+         ecartAltitude,
+
+        wp.dateCreation
+            ? new Date(wp.dateCreation).toLocaleString("fr-FR")
+            : ""
 
     ]);
 
@@ -1712,7 +1812,7 @@ if (ws["A13"]) {
 [
     "A15","B15","C15","D15","E15","F15",
     "G15","H15","I15","J15","K15","L15","M15",
-    "N15","O15","P15","Q15"
+    "N15","O15","P15","Q15","R15"
 ].forEach(function(cellule){
 
     if (ws[cellule]) {
@@ -1729,7 +1829,7 @@ for (let ligne = 16; ligne <= 15 + collecte.waypoints.length; ligne++) {
 
     if (ligne % 2 === 0) {
 
-        for (let colonne = 0; colonne <= 16; colonne++) {
+        for (let colonne = 0; colonne <= 17; colonne++) {
 
             const cellule = XLSX.utils.encode_cell({
                 r: ligne - 1,
@@ -1786,7 +1886,7 @@ for (
 ws["!merges"] = [
 
     // Grand titre
-    { s:{r:0,c:0}, e:{r:0,c:14} },   // A1:O1
+   { s:{r:0,c:0}, e:{r:0,c:17} },    // A1:R1
 
     // Informations générales
     { s:{r:1,c:0}, e:{r:1,c:7} },    // A2:H2
@@ -1800,7 +1900,7 @@ ws["!merges"] = [
     { s:{r:3,c:10}, e:{r:3,c:16} },  // K4:O4
 
     // Synthèse
-    { s:{r:5,c:0}, e:{r:5,c:16} },   // A6:O6
+   { s:{r:5,c:0}, e:{r:5,c:17} },    // A6:R6
 
     { s:{r:6,c:0}, e:{r:6,c:6} },    // A7:G7
     { s:{r:6,c:7}, e:{r:6,c:16} },   // H7:O7
@@ -1817,7 +1917,7 @@ ws["!merges"] = [
     { s:{r:10,c:7}, e:{r:10,c:16} }, // H11:O11
 
     // Titre du tableau
-    { s:{r:12,c:0}, e:{r:12,c:16} }, // A13:O13
+  { s:{r:12,c:0}, e:{r:12,c:17} },  // A13:R13
 
     // Lignes vides
     { s:{r:4,c:0}, e:{r:4,c:16} },   // A5:O5
@@ -1847,7 +1947,8 @@ ws["!cols"] = [
      { wch: 13 },  // N - Latitude
     { wch: 13 },  // O - Longitude
     { wch: 13 },  // P - Altitude
-    { wch: 17 }   // Q - Écart altitude
+    { wch: 17 },  // Q - Écart altitude
+    { wch: 22 }   // R - Date et heure de création
 ];
 
 

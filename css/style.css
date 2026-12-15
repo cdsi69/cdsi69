@@ -1212,7 +1212,9 @@ input[type=text] {
 #btnDicteePhoto,
 #btnValiderCommentairePhoto,
 #btnAnnulerCommentairePhoto,
-#btnEnregistrerCommentairePhoto {
+#btnEnregistrerCommentairePhoto,
+#btnReprendreArchivee,
+#btnAnnulerRepriseArchivee {
     width: 30%;
     padding: 8px 3px;
     margin: 4px 1%;
@@ -1846,4 +1848,34 @@ html {
     line-height: 15px;
     font-weight: bold;
     letter-spacing: 0.4px;
+}
+/* Boutons de reprise et de calcul IGN */
+
+#btnReprendreArchivee,
+#btnAnnulerRepriseArchivee {
+
+    width: 45%;
+    margin: 4px 1%;
+    padding: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+
+}
+
+#btnReprendreArchivee {
+    background: #1F4E79;
+    color: white;
+}
+
+#btnReprendreArchivee:hover {
+    background: #2A6496;
+}
+
+#btnAnnulerRepriseArchivee {
+    background: #B0B0B0;
+    color: white;
 }

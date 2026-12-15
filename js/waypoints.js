@@ -1,6 +1,6 @@
 /*
     CDSI69
-     Version : 2.17 -- décembre 2026
+     Version : 2.18 -- décembre 2026
     Fichier : package.json
 
     Auteurs :
@@ -233,6 +233,8 @@ if (champEntrePas) {
     waypointCourant = {
 	
     numero: numeroWP,
+
+    dateCreation: new Date().toISOString(),
 
     latitude: latitude,
     longitude: longitude,

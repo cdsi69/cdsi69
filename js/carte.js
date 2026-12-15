@@ -1,5 +1,5 @@
 /*    CDSI69
-     Version : 2.17 -- décembre 2026
+     Version : 2.18 -- décembre 2026
     Fichier : package.json
 
     Auteurs :
@@ -1326,6 +1326,18 @@ document.getElementById("btnTelechargerCartes")
                 return;
             }
         }
+
+        alert(
+            "ℹ️ La collecte peut être réalisée normalement sans connexion Internet.\n\n" +
+            "Le calcul du dénivelé positif (D+) et négatif (D−) nécessite une connexion au service IGN.\n" +
+            "Si le calcul ne peut pas être effectué automatiquement à la fin de la collecte quand la connexion internet sera revenue, il restera en attente. " +
+            "Lorsque vous aurez retrouvé une connexion Internet vous pourrez alors relancer ce calcul simplement en rouvrant l’archive (.ZIP)."
+        );
+
+        // Démarrage du téléchargement
+        sauvegarderParametresCartes();
+        pauseTelechargementCartes = false;
+        telechargementCartesEnCours = true;
 
         // Démarrage du téléchargement
         sauvegarderParametresCartes();

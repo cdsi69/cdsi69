@@ -1,5 +1,5 @@
 /*    CDSI69
-     Version : 2.17 -- décembre 2026
+     Version : 2.18 -- décembre 2026
     Fichier : package.json
 
     Auteurs :
@@ -133,61 +133,111 @@ function mettreAJourPositionGPS(latitude, longitude) {
     }
 }
 
+
 function mettreAJourTraceCollecte(latitude, longitude, altitude, altitudePrecision) {
 
     // Ne rien enregistrer si aucune collecte n'est en cours
-    if (!traceMarcheur) return;
+    if (collecteEnCoursPourEcran !== true) return;
 
-    const pointActuel = L.latLng(latitude, longitude);
+    // Vérifier les coordonnées reçues
+    latitude = Number(latitude);
+    longitude = Number(longitude);
+
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        console.warn("CDSI69 : coordonnées GPS invalides.");
+        return;
+    }
+
+    // Initialiser le tableau si nécessaire
+    if (!Array.isArray(traceParcourue)) {
+        traceParcourue = [];
+    }
+
+    // Calcul de la distance sans utiliser Leaflet
+    function distanceGPSMetres(point1, point2) {
+
+        const rayonTerre = 6371000;
+        const radians = Math.PI / 180;
+
+        const lat1 = point1.latitude * radians;
+        const lat2 = point2.latitude * radians;
+
+        const deltaLat = (point2.latitude - point1.latitude) * radians;
+        const deltaLon = (point2.longitude - point1.longitude) * radians;
+
+        const a =
+            Math.sin(deltaLat / 2) ** 2 +
+            Math.cos(lat1) *
+            Math.cos(lat2) *
+            Math.sin(deltaLon / 2) ** 2;
+
+        return 2 * rayonTerre *
+            Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    const pointActuel = {
+        latitude: latitude,
+        longitude: longitude,
+        altitude: altitude,
+        altitudePrecision: altitudePrecision
+    };
 
     // Premier point de la trace
     if (dernierPointCollecte === null) {
 
         dernierPointCollecte = pointActuel;
 
-       traceParcourue.push({
-    latitude: latitude,
-    longitude: longitude,
-    altitude: altitude,
-    altitudePrecision: altitudePrecision
-});
-
-        traceMarcheur.setLatLngs([
-            [latitude, longitude]
-        ]);
+        traceParcourue.push(pointActuel);
 
         afficherDistanceCollecte();
 
-        return;
+    } else {
+
+        // Distance depuis le dernier point retenu
+        const distance = distanceGPSMetres(
+            dernierPointCollecte,
+            pointActuel
+        );
+
+        // Ignorer les petits déplacements dus aux imprécisions GPS
+        if (distance < DISTANCE_MINI) return;
+
+        // Mettre à jour le compteur et le dernier point retenu
+        distanceCollecte += distance;
+        dernierPointCollecte = pointActuel;
+
+        // Enregistrer le point dans la trace
+        traceParcourue.push(pointActuel);
+
+        afficherDistanceCollecte();
     }
 
-    // Distance depuis le dernier point retenu
-    const distance =
-        dernierPointCollecte.distanceTo(pointActuel);
+    // L'affichage de la trace est désormais facultatif.
+    // Son absence ne bloque jamais l'enregistrement GPS.
+    if (
+        traceMarcheur &&
+        typeof traceMarcheur.setLatLngs === "function"
+    ) {
 
-    // Ignorer les petits déplacements dus aux imprécisions GPS
-    if (distance < DISTANCE_MINI) return;
+        const points = traceParcourue.map(function(p) {
+            return [p.latitude, p.longitude];
+        });
 
-    // Mettre à jour le compteur
-    distanceCollecte += distance;
-    dernierPointCollecte = pointActuel;
+        try {
 
-    // Enregistrer exactement le même point dans la trace
-   traceParcourue.push({
-    latitude: latitude,
-    longitude: longitude,
-    altitude: altitude,
-    altitudePrecision: altitudePrecision
-});
+            traceMarcheur.setLatLngs(points);
 
-    afficherDistanceCollecte();
+        } catch (erreur) {
 
-    const points = traceParcourue.map(function(p) {
-        return [p.latitude, p.longitude];
-    });
+            console.warn(
+                "CDSI69 : affichage de la trace momentanément indisponible.",
+                erreur
+            );
 
-    traceMarcheur.setLatLngs(points);
+        }
+    }
 }
+
 
 function mettreAJourDistanceCollecte(latitude, longitude) {
 
@@ -270,16 +320,37 @@ function traiterPositionGPS(position) {
     altitudeGPS = position.coords.altitude;
     altitudePrecisionGPS = position.coords.altitudeAccuracy;
 
-    // Conserver chaque mesure GPS pendant la collecte, même si le déplacement
-    // est inférieur au filtre de 3 m utilisé pour la trace rouge.
+       // Conserver chaque mesure GPS pendant la collecte.
     if (collecteEnCoursPourEcran === true) {
-        mesuresAltimetriques.push({
+
+        const mesureGPS = {
             latitude: latitudeGPS,
             longitude: longitudeGPS,
             altitude: altitudeGPS,
             altitudePrecision: altitudePrecisionGPS,
             timestamp: horodatagePositionGPS
-        });
+        };
+
+        // Conservation en mémoire pour l'altimétrie et l'export.
+        mesuresAltimetriques.push(mesureGPS);
+
+        // Sauvegarde immédiate dans IndexedDB.
+        if (identifiantCollecte) {
+
+            enregistrerMesureGPSDansBDD(
+                identifiantCollecte,
+                mesureGPS
+            ).catch(function(erreur) {
+
+                console.error(
+                    "CDSI69 : échec de sauvegarde d'une mesure GPS dans IndexedDB.",
+                    erreur
+                );
+
+            });
+
+        }
+
     }
 
     // Une position obtenue confirme que le GPS répond à nouveau.

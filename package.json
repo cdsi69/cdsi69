@@ -1,6 +1,6 @@
 {
   "name": "cdsi69",
-  "version": "V2.17",
+  "version": "V2.18",
   "private": true,
   "scripts": {
     "dev": "vite",
