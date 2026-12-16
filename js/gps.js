@@ -382,11 +382,12 @@ if (tdbAltitude) {
         ? "⛰️ " + Math.round(altitudeGPS) + " m"
         : "⛰️ ---";
 
-    tdbAltitude.innerHTML =
-        altitudeAffichee +
-        "<br><small>Précision verticale reçue : " +
-        precisionVerticaleAffichee +
-        "</small>";
+    //tdbAltitude.innerHTML =
+    //    altitudeAffichee +
+    //    "<br><small>Précision verticale reçue : " +
+    //    precisionVerticaleAffichee +
+    //    "</small>";
+    tdbAltitude.textContent = altitudeAffichee;
 }
     // ----- Etat du GPS -----
     const etatGPS = document.getElementById("etatGPS");

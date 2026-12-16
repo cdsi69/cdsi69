@@ -91,45 +91,65 @@ let texteCapBoussole = null;
 // Valeur positive = correction vers l'est ; valeur négative = correction vers l'ouest
 const CORRECTION_BOUSSOLE = 1;
 
+
 function traiterOrientationBoussole(evenement) {
 
     if (!evenement) return;
 
     let cap = null;
 
-    // Safari iOS fournit directement le cap magnétique.
-    if (typeof evenement.webkitCompassHeading === "number") {
+    // 1. Priorité au cap magnétique fourni directement par iOS.
+    if (
+        typeof evenement.webkitCompassHeading === "number" &&
+        Number.isFinite(evenement.webkitCompassHeading)
+    ) {
         cap = evenement.webkitCompassHeading;
-    } else if (typeof evenement.alpha === "number") {
-        // Déduction utilisée par les navigateurs fournissant alpha.
+    }
+
+    // 2. Sur les autres appareils, alpha n'est accepté
+    // que si l'orientation est absolue.
+    else if (
+        (evenement.absolute === true ||
+ evenement.type === "deviceorientationabsolute") &&
+        typeof evenement.alpha === "number" &&
+        Number.isFinite(evenement.alpha)
+    ) {
         cap = (360 - evenement.alpha) % 360;
     }
 
-    if (cap === null || !Number.isFinite(cap)) return;
+    // 3. Pas de cap fiable : on ne modifie pas l'affichage.
+    if (cap === null) return;
 
-    // Correction du décalage constaté : le cap affiché est corrigé de 5°.
+    // Correction fine de l'alignement.
     cap = (cap - CORRECTION_BOUSSOLE + 360) % 360;
 
-    // La rose tourne sous le repère fixe situé en haut de la boussole.
+    // Rotation de la rose des vents.
     if (roseBoussole) {
         roseBoussole.style.transform = "rotate(" + (-cap) + "deg)";
     }
 
     if (texteCapBoussole) {
-        texteCapBoussole.textContent = String(Math.round(cap)).padStart(3, "0") + "°";
+        texteCapBoussole.textContent =
+            String(Math.round(cap)).padStart(3, "0") + "°";
     }
 }
+
 
 function demarrerBoussole() {
 
     if (ecouteOrientationActive) return;
 
     function ecouter() {
-        if (ecouteOrientationActive) return;
+    if (ecouteOrientationActive) return;
 
-        window.addEventListener("deviceorientation", traiterOrientationBoussole, true);
-        ecouteOrientationActive = true;
-    }
+    // Événement d'orientation absolue, notamment sur Chrome Android.
+    window.addEventListener("deviceorientationabsolute", traiterOrientationBoussole, true);
+
+    // Événement général, notamment nécessaire pour les iPhone.
+    window.addEventListener("deviceorientation", traiterOrientationBoussole, true);
+
+    ecouteOrientationActive = true;
+}
 
     // iOS exige une autorisation explicite déclenchée par un geste de l'utilisateur.
     if (typeof DeviceOrientationEvent !== "undefined" &&
