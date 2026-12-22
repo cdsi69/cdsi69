@@ -25,6 +25,15 @@ function copierJsPrincipalVersDist() {
                 recursive: true
             })
 
+                        fs.copyFileSync(
+                path.resolve(process.cwd(), 'service-worker.js'),
+                path.resolve(process.cwd(), 'dist', 'service-worker.js')
+            )
+
+            console.log(
+                'CDSI69 : service-worker.js copié dans dist.'
+            )
+
             console.log(
                 'CDSI69 : fichiers js copiés dans dist/js.'
             )
