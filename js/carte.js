@@ -323,8 +323,8 @@ function afficherAlerteZoomHorsLigne() {
 
     message.textContent =
         "Attention : les cartes IGN de ce niveau ne sont pas disponibles. " +
-        "Les cartes téléchargées commencent au zoom 14. " +
-        "En mode hors connexion, revenez au zoom 14 ou supérieur.";
+        "Les cartes téléchargées commencent au 1/25 000 (zoom 14) et vont jusqu'au 1/1000 (zoom 19)" +
+        "En mode hors connexion, revenez à un ou des zoom(s) entre 14 et 19.";
 
     message.style.display = "block";
 }
@@ -1348,10 +1348,11 @@ document.getElementById("btnTelechargerCartes")
         }
 
         alert(
-            "ℹ️ La collecte peut être réalisée normalement sans connexion Internet.\n\n" +
-            "Le calcul du dénivelé positif (D+) et négatif (D−) nécessite une connexion au service IGN.\n" +
-            "Si le calcul ne peut pas être effectué automatiquement à la fin de la collecte quand la connexion internet sera revenue, il restera en attente. " +
-            "Lorsque vous aurez retrouvé une connexion Internet vous pourrez alors relancer ce calcul simplement en rouvrant l’archive (.ZIP)."
+            "ℹ️ Après le téléchargement des tuiles la collecte pourra être réalisée normalement sans connexion Internet.\n\n" +
+            "Cependant le calcul du dénivelé positif (D+) et négatif (D−) nécessite une connexion au service IGN.\n" +
+            "Si le calcul ne peut pas être effectué automatiquement à la fin de la collecte quand la connexion internet sera revenue," +
+            "il restera en attente. " +
+            "Lorsque vous aurez retrouvé une connexion Internet vous pourrez alors relancer ce calcul simplement en rouvrant l’archive (.ZIP) par le menu Restaurer une collecte."
         );
 
         // Démarrage du téléchargement
@@ -1482,7 +1483,7 @@ if (erreurs > 0) {
 
 if (!miseEnPause) {
     affichage.innerHTML +=
-        "<br><strong>Téléchargement terminé.</strong>";
+        "<br><strong>Téléchargement terminé,</strong> vous pouvez commencer votre collecte.";
 }
 
 
