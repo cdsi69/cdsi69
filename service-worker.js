@@ -31,6 +31,7 @@ const FICHIERS_A_METTRE_EN_CACHE = [
     "./js/leaflet-omnivore.min.js",
     "./js/photos.js",
     "./js/sauvegarde.js",
+    "./js/suricate.js",
     "./js/waypoints.js",
     "./js/xlsx.bundle.js",
     "./js/xlsx.full.min.js",

@@ -1057,12 +1057,15 @@ alert(
           "• les photos dans le dossier Photos"
           +
           (collecte.altimetrie.statut === "calcule"
-              ? "\n\nDénivelé IGN calculé : D+ " +
+              ? "\n\n- Le dénivelé IGN est calculé : D+ " +
                 collecte.altimetrie.denivelePositif.toFixed(0) +
                 " m / D− " +
                 collecte.altimetrie.deniveleNegatif.toFixed(0) +
-                " m."
-              : "\n\n⚠️ Le dénivelé IGN n’a pas pu être calculé. " +
+                " m.\n" +
+                "d'après le modèle altimétrique IGN RGE ALTI.\n" +
+                "Le calcul utilise un profil détaillé du parcours, avec un filtrage médian sur une fenêtre de 10 m pour limiter les petites irrégularités.\n" +
+                "Ce résultat peut différer de ceux d’autres applications selon leurs sources d’altitude et leurs méthodes de calcul."
+              : "\n⚠️ Le dénivelé IGN n’a pas pu être calculé. " +
                 "Il reste en attente.\n" +
                 "Vous pourrez lancer le calcul différé " +
                 "en rouvrant le fichier ZIP avec une connexion Internet.")

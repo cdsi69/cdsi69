@@ -1879,3 +1879,28 @@ html {
     background: #B0B0B0;
     color: white;
 }
+
+
+/* Module Suricate : bouton d'accès depuis la fiche WP */
+.btnSuricate {
+    display: block;
+    width: 100%;
+    margin: 12px 0;
+    padding: 12px;
+    font-size: 17px;
+    font-weight: bold;
+    border: 2px solid #a34a16;
+    border-radius: 8px;
+    background: #fff4e8;
+    color: #71320d;
+    cursor: pointer;
+}
+
+#fenetreSuricate {
+    z-index: 2000;
+}
+
+#fenetreSuricate .modal-contenu {
+    max-height: 85dvh;
+    overflow-y: auto;
+}
