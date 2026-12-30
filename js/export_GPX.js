@@ -81,43 +81,37 @@ function exporterGPX(collecte, pourZIP = false) {
         collecte.nomCollecte +
         '</name>\n';
 
-    gpx += '<trkseg>\n';
-
-
     // =============================================
-    // Trace réellement parcourue
+    // Trace réellement parcourue : une nouvelle section GPX
+    // après toute interruption supérieure à deux minutes.
     // =============================================
 
-    const trace =
-        collecte.traceParcourue || [];
+    const trace = collecte.traceParcourue || [];
+    let segmentTraceOuvert = false;
+    let dernierTempsTrace = null;
 
     for (let i = 0; i < trace.length; i++) {
-
         const point = trace[i];
-           if (
-            point.latitude == null ||
-            point.longitude == null
-        ) {
-            continue;
+        if (point.latitude == null || point.longitude == null) continue;
+        const temps = point.timestamp == null ? null : Number(point.timestamp);
+        if (segmentTraceOuvert && temps != null && dernierTempsTrace != null &&
+            temps - dernierTempsTrace > 120000) {
+            gpx += '</trkseg>\n';
+            segmentTraceOuvert = false;
         }
-
-        gpx += '<trkpt ' +
-            'lat="' + point.latitude + '" ' +
-            'lon="' + point.longitude + '">';
-
-        if (point.altitude != null) {
-
-            gpx += '<ele>' +
-                point.altitude +
-                '</ele>';
-
+        if (!segmentTraceOuvert) {
+            gpx += '<trkseg>\n';
+            segmentTraceOuvert = true;
         }
-
+        gpx += '<trkpt lat="' + point.latitude + '" lon="' + point.longitude + '">';
+        if (point.altitude != null) gpx += '<ele>' + point.altitude + '</ele>';
+        if (temps != null && Number.isFinite(temps)) {
+            gpx += '<time>' + new Date(temps).toISOString() + '</time>';
+        }
         gpx += '</trkpt>\n';
+        if (temps != null && Number.isFinite(temps)) dernierTempsTrace = temps;
     }
-
-
-    gpx += '</trkseg>\n';
+    if (segmentTraceOuvert) gpx += '</trkseg>\n';
     gpx += '</trk>\n';
 
     // =============================================
@@ -128,30 +122,34 @@ function exporterGPX(collecte, pourZIP = false) {
     if (mesures.length > 0) {
         gpx += '<trk>\n';
         gpx += '<name>Mesures GPS complètes - profil altimétrique</name>\n';
-        gpx += '<trkseg>\n';
-
+        let segmentMesuresOuvert = false;
+        let dernierTempsMesures = null;
         for (let i = 0; i < mesures.length; i++) {
             const mesure = mesures[i];
             if (mesure.latitude == null || mesure.longitude == null) continue;
             if (!Number.isFinite(Number(mesure.latitude)) ||
                 !Number.isFinite(Number(mesure.longitude))) continue;
-
-            gpx += '<trkpt lat="' + Number(mesure.latitude) + '" lon="' +
-                Number(mesure.longitude) + '">';
-
+            const temps = mesure.timestamp == null ? null : Number(mesure.timestamp);
+            if (segmentMesuresOuvert && temps != null && dernierTempsMesures != null &&
+                temps - dernierTempsMesures > 120000) {
+                gpx += '</trkseg>\n';
+                segmentMesuresOuvert = false;
+            }
+            if (!segmentMesuresOuvert) {
+                gpx += '<trkseg>\n';
+                segmentMesuresOuvert = true;
+            }
+            gpx += '<trkpt lat="' + Number(mesure.latitude) + '" lon="' + Number(mesure.longitude) + '">';
             if (mesure.altitude != null && Number.isFinite(Number(mesure.altitude))) {
                 gpx += '<ele>' + Number(mesure.altitude) + '</ele>';
             }
-            if (mesure.timestamp != null) {
-                const dateMesure = new Date(Number(mesure.timestamp));
-                if (!Number.isNaN(dateMesure.getTime())) {
-                    gpx += '<time>' + dateMesure.toISOString() + '</time>';
-                }
+            if (temps != null && Number.isFinite(temps)) {
+                gpx += '<time>' + new Date(temps).toISOString() + '</time>';
+                dernierTempsMesures = temps;
             }
             gpx += '</trkpt>\n';
         }
-
-        gpx += '</trkseg>\n';
+        if (segmentMesuresOuvert) gpx += '</trkseg>\n';
         gpx += '</trk>\n';
     }
 
