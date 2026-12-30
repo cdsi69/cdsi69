@@ -73,7 +73,7 @@ let suiviGPS = null;
 let marqueurGPS = null;
 let traceMarcheur = null;
 let traceParcourue = [];
-// Historique altimétrique indépendant de la trace filtrée (toutes les positions reçues).
+// Mesures GPS validées, utilisées pour le profil altimétrique.
 let mesuresAltimetriques = [];
 let distanceTotale = 0;      // mètres réellement parcourus
 let dernierPointGPS = null;  // dernier point retenu
@@ -522,13 +522,8 @@ if (tdbAltitude) {
     }
 
     mettreAJourPositionGPS(latitudeGPS, longitudeGPS);
-    mettreAJourTraceCollecte(
-        latitudeGPS,
-        longitudeGPS,
-        altitudeGPS,
-        altitudePrecisionGPS,
-        horodatagePositionGPS
-    );
+    // La trace de collecte est mise à jour exclusivement par
+    // accepterMesureGPSCollecte(), après validation du filtre.
 }
 
 function activerAudioAlerteGPS() {
