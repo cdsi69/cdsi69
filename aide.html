@@ -140,19 +140,19 @@
      <p style="padding-left: 20px;">
         - un fichier .gpx comprenant les données enregistrées pour chaque waypoint,<br>
         - un fichier .xlsx semblable à la feuille de collecte augmenté du calcul automatique des distances, <br>
-        - des dénivelés (approximatifs), <br>
+        - des dénivelés, <br>
         - des pourcentages des parties en agglomération et hors agglomération, <br>
         - ainsi des pourcentages des parties revêtues et non revêtues,<br>
-        - la position GPS des waypoints avec le rappel de la position du waypoint de départ en haut du fichier <br>  
-        - un fichier .cdsi69 qui contiendra toutes les données de la collecte permettant de repartir pour éventuellement reprendre et prolonger 
+        - la position GPS des waypoints avec le rappel de la position du waypoint de départ en haut du fichier, <br>  
+        - un fichier ".cdsi69" qui contiendra toutes les données de la collecte permettant de repartir pour éventuellement reprendre et prolonger 
     cette collecte.<br>
         - et un sous-dossier "Photos" comprenant toutes les photos prises à partir d'un waypoint avec leurs commentaires et l'indication du 
        waypoint auquel elles sont rattachées.</p>
        <center> ___________________________</center><br>
-       Le calcul des altitudes des waypoints et des dénivelés, basé sur les données IGN, est réalisé automatiquement en fin de collecte 
-       lorque vous appuyez sur "Terminer la collecte". Dans le cas d'une collecte sans internet il vous faudra cliquer sur le 
+       Le calcul des altitudes et des dénivelés, basé sur les données IGN, est réalisé automatiquement en fin de collecte 
+       lorque vous appuyez sur "Terminer la collecte". Mais dDans le cas d'une collecte sans internet il vous faudra cliquer sur le 
        bouton "Reprendre une collecte" de la page d'accueil pour recharger le fichier ZIP que vous avez créé et ce calcul des altitudes et 
-       dénivelés se relancera automatiquement. <br>
+       dénivelés se relancera alors automatiquement. <br>
 
       -> l'indice IBP n'est pas calculé car trop délicat à mettre en oeuvre.<br>
     <strong>-> Prévoir une batterie additionnelle ne sera pas un luxe inutile et sera même indispensable.</strong><br>
@@ -176,13 +176,13 @@
 </p>
 
 
-<h2 id="cartes-hors-ligne"><u>1. Eventuellement préparer les cartes hors ligne</u></h2>
+<h2 id="cartes-hors-ligne"><u>1. Éventuellement préparer les cartes hors ligne</u></h2>
 
 <p>
 Si vous devez effectuer une collecte dans une zone où la connexion Internet risque d'être absente ou insuffisante,
 il est indispensable de préparer les cartes avant de partir en chargeant des tuiles (très petites cartes qui, assemblées automatiquement, créent la carte de la zone qui vous intéresse), 
 lorsque vous disposez encore d'une connexion.
-Sans connexion Internet cette préparation affiche le fond de carte IGN pendant la collecte.<br>
+Puis, quand vous serez sans connexion Internet cette préparation affichera le fond de carte IGN pendant la collecte.<br>
 <strong>Nota :</strong> Et même en zone couverte par internet, le fait d'avoir téléchargé les tuiles vous fera également économiser de la batterie.
 </p>
 
@@ -191,16 +191,16 @@ Depuis la page d'accueil, cliquez sur le bouton <strong>Cartes hors ligne</stron
 Deux méthodes vous sont proposées pour définir la zone à préparer :
 </p>
 <p>
-<strong>Préparer les cartes à partir d'un fichier GPX</strong><br>
+<strong>1 - Préparer les cartes à partir d'un fichier GPX :</strong><br>
 Choisissez cette méthode si vous disposez déjà de la trace GPX du circuit.
 - Chargez le fichier GPX : le parcours apparaît sur la carte et l'application détermine automatiquement
 un couloir de préparation de 300 mètres de chaque côté de la trace.
 Les tuiles nécessaires à ce couloir seront sélectionnées pour le téléchargement.
 </p>
 <p>
-<strong>Dessiner une zone manuellement</strong><br>
+<strong>2 - Dessiner une zone manuellement :</strong><br>
 Choisissez cette méthode si vous souhaitez préparer une zone géographique sans disposer d'un fichier GPX.
-- Sur la carte, dessinez un rectangle qui couvre le secteur dans lequel vous allez randonner.
+ Sur la carte, dessinez un rectangle qui couvre le secteur dans lequel vous allez randonner.
 L'application utilise cette zone pour déterminer les tuiles à télécharger.
 </p>
 <p>
@@ -215,27 +215,27 @@ qui va ajouter des repères aux angles de ce carré vous permettant de le redime
 et un autre repère au centre pour le déplacer.
 Touchez ensuite sur "Save".<br> 
 </p>
-<p> Il ne faut pas oublier que les calculs d'altitude ne vont se faire qu'au retour de la collecte, lorsque vous serez revenu en
-    zone couverte par Internet. L'application vous demandera de relancer votre collecte pour qu'elle puisse finir ses calculs.
-</p>
+
 
 <strong> Continuation commune aux 2 méthodes</strong>
 <p>
 - Descendez en dessous de la carte et cochez le niveau de zoom
-que vous désirez - par défaut l'échelle 1/25 000 est retenue,
+que vous désirez - par défaut l'échelle 14 (1/25 000) est proposée,
 vous pouvez sélectionner ou supprimer des échelles plus petites
 (plus vous sélectionnez une petite échelle, plus le nombre de tuiles va augmenter).
 <strong>Choisir les niveaux de zoom</strong><br>
-Les niveaux de zoom proposés vont de 14 à 18. Plus le niveau de zoom est élevé, plus la carte présente de détails,
+Les niveaux de zoom proposés sont : 14 (1/25000), 15 (1/12500), 16 (1/6250), 17 (1/3125) et 18 (1/1560). Les échelles en dessous de 14 ne sont pas prise en compte par CDSI69.
+ Plus le niveau de zoom est élevé, plus la carte présente de détails,
 mais plus le nombre de tuiles à télécharger et l'espace nécessaire peuvent augmenter.
-Choisissez les niveaux utiles à votre collecte en tenant compte de la précision souhaitée et de la place disponible sur le téléphone.
+Choisissez les niveaux utiles à votre collecte en tenant compte de la précision souhaitée et de la place disponible sur le téléphone. Pour info une tuile 
+pèsera, selon le relief plus ou moins accidenté du lieu, de 15 à 80 Ko.
 </p>
 
 <p>
 <strong>Estimer et télécharger les tuiles</strong><br>
-Avant de lancer le téléchargement, utilisez l'estimation proposée pour connaître l'importance du téléchargement.
+Avant de lancer le téléchargement, Le bouton "Calculer le nom de tuiles" vous donnera l'estimation du nombre de 
+tuiles et l'importance du téléchargement.
 Vous pouvez ensuite démarrer le téléchargement des tuiles. Celui-ci peut être mis en pause puis repris si nécessaire.
-Calculez le nombre de tuiles. Descendez encore et téléchargez les tuiles.
 Les tuiles se chargent (ce peut être long, patientez jusqu'à atteindre 100%).
 Si des tuiles sont en erreur, relancez le téléchargement jusqu'à les avoir à 100%.<br>
 C'est tout. Vous pouvez revenir à l'accueil puis commencer votre collecte.
@@ -291,19 +291,19 @@ correspondant au parcours. La trace de celui-ci ne servira qu'à vous guider et 
 <p>
 Après avoir choisi le fichier GPX à suivre ou avoir donné un nom à la nouvelle trace que vous allez créer,
 L'écran suivant vous permet de remplir la partie "adminstrative" de votre collecte
-La saisie du nom des collecteurs est obligatoire. Ils ne sont pas saisissables par la dictée
-en raison de la complexité des orthographes possibles.
-La vitesse horaire de marche proposée est de 3,1 km/h pour le randonneur qui utilisera par la suite ce circuit. 
-Elle permettra à l'application de calculer le temps de marche. Vous pouvez modifier cette vitesse.
+La saisie du nom des collecteurs est obligatoire et ne sont pas saisissables par la dictée
+en raison de la complexité des orthographes possibles.<br>
+La vitesse horaire de marche proposée est de 3,1 km/h (modifiable par vous) pour le randonneur qui utilisera par la suite ce circuit. 
+Elle permet à l'application de calculer le temps de marche.
 </p>
 <p>
 Avant de commencer, attendez que le téléphone ait obtenu une position GPS correcte.
 Une fois la collecte commencée, CDSI69 enregistre votre progression et permet
-de créer des waypoints aux endroits où vous souhaitez relever des informations.
-La fenêtre de la carte vous affiche en haut le nom de la collecte, 📍 le nombre de waypoints effectués,
-🚶la distance parcourue par le collecteur, ↔️ s'il s'agit d'une collecte en suivant un .GPX l'écart entre votre position
-et ce GPX, 🟢,🟡,🔴 un bouton changeant de couleur en fonction de la puissance du signal GPS, ⛰️ l'altitude (cette information ne sera pas forcément d'une grande précision) 
-et enfin 🔋 le pourcentage de batterie encore disponible.
+de créer des waypoints aux endroits où vous souhaitez relever des informations.<br>
+La fenêtre de la carte vous affiche en haut le nom de la collecte, le nombre de waypoints effectués 📍,
+la distance parcourue par le collecteur 🚶,   l'écart entre votre position
+et cette trace GPX ↔️ s'il s'agit d'une collecte en suivant un .GPX, un voyant de couleur variable en fonction de la puissance du signal GPS 🟢,🟡,🔴, l'altitude ⛰️ 
+et enfin  le pourcentage de batterie encore disponible 🔋.
 </p>
 
 <h2 id="waypoint"><u>4. Créer et renseigner un waypoint</u></h2>
@@ -311,7 +311,7 @@ et enfin 🔋 le pourcentage de batterie encore disponible.
 <p>
 Au cours de la collecte, créez un waypoint chaque fois qu'une information
 doit être relevée sur le terrain.<br>
-Il est important de créer un waypoint à chaque changement de revêtement ou d'entrée et sortie d'agglo pour le permettre le calcul automatique des cumuls.
+<strong>Il est important de créer un waypoint à chaque changement de revêtement ou d'entrée et sortie d'agglo</strong> pour permettre le calcul automatique des cumuls.
 </p>
 
 <p>
@@ -380,8 +380,8 @@ Il est tout à fait possible de revenir sur un waypoint pour le modifier et chan
 <p>
 Il est également possible de supprimer un waypoints préalablement enregistré. 
 Celui-ci restera représenté sur la carte avec son numéro barré par une croix. 
-il sera impossible de le récupérer mais ses données resteront dans le système, 
-notamment pour le calcul automatique des distances et des dénivelés.
+il sera impossible de l'effacer et ses données resteront dans le système, 
+pour le calcul automatique des distances et des dénivelés.
 </p>
 
 
@@ -417,9 +417,9 @@ de waypoint et du numéro de la photo dans la liste.
 <h2 id="dictee"><u>6. Utiliser la dictée vocale</u></h2>
 
 <p>
-Pour faciliter la saisie de textes sur le terrain, notamment par temps froid ou humide lorsque les doigts sont trop engourdis
+Pour faciliter la saisie de textes sur le terrain, notamment par temps froid ou humide lorsque les doigts sont gantés ou trop engourdis
 pour taper aisement sur le clavier, la totalité des champs peut être renseignée à l'aide de la dictée vocale, 
-hormis le nom des collecteurs, pour des raisons d'orthographe des noms propres, comme expliqué ci-dessous.
+hormis le nom des collecteurs, pour des raisons d'orthographe des noms propres, comme expliqué au début.
 </p>
 
 <p>
@@ -435,16 +435,16 @@ Si elle n'est pas disponible, le texte peut toujours être saisi au clavier.
 
 <p>
 Lorsque le bouton <strong>🎤 Dicter</strong> est présent à côté d'un champ,
-touchez ce bouton puis parlez clairement. Le bouton passe alors en rouge. Touchez de nouveau ce bouton pour arrêter 
-l'écoute (si vous ne le faites pas, au bout de 5 secondes de silence, l'écoute va s'arrêter toute seule) 
+touchez ce bouton puis parlez clairement. Le bouton devient alors rouge. Touchez de nouveau ce bouton pour arrêter 
+l'écoute (si vous ne le faites pas, au bout de 5 secondes de silence, l'écoute va s'arrêter toute seule). 
 </p>
 
 <p>
 Pendant l'écoute, la couleur rouge du bouton indique que la reconnaissance vocale est en
-cours. Lorsque la dictée est terminée, le texte reconnu est inscrit dans le champ correspondant. 
+cours. Lorsque la dictée est terminée, le texte interprété est inscrit dans le champ correspondant. 
 Suivant le modèle de téléphone et son système de reconnaissance vocale 
 le texte retranscrit peut présenter des surprises, notamment les noms propres, 
-les noms de lieux ou les termes particuliers. Relisez le. 
+les noms de lieux ou les termes particuliers. <strong>Relisez le.</strong> 
 </p>
 <p><strong>Notez qu'il est normal que la dictée ne fonctionne pas quand le téléphone est hors connexion internet</strong></p>
 
@@ -473,7 +473,7 @@ Vous pouvez ensuite poursuivre normalement votre travail.
 - Si la collecte est interrompue accidentellement (panne de batterie, par exemple) :
 L'application effectue en permanence une sauvegarde des données. Donc si la collecte s'arrête sans 
 avoir été menée jusqu'à la fin du processus normal, lors de la réouverture de l'application, CDSI69 vous proposera automatiquement
-de reprendre cette collecte là où l'enregistrement s'est arrêté. <br>Vous pourrez alors soit continuer immédiatement, soit plus tard ou 
+de reprendre cette collecte là où l'enregistrement s'est arrêté. <br>Vous pourrez alors soit continuer immédiatement, soit plus tard, ou enfin 
 la supprimer.
 </p>
 
@@ -506,7 +506,7 @@ collectées ;<br>
 <p>
 Avant le téléchargement, CDSI69 calcule les altitudes et les dénivelés en utilisant les données IGN. Puis elle affiche un récapitulatif du contenu
 du fichier ZIP.<br>
-Dans le cas d'une collecte sans internet, ce calcul n'est pas automatique et instantané : il faudra, après avoir terminé la collecte, revenir à la page d'accueil, cliquer sur 
+Dans le cas d'une collecte sans internet, ce calcul n'est pas automatique et instantané : il vous faudra, après avoir terminé la collecte, revenir à la page d'accueil, cliquer sur 
 "Reprendre une collecte" et aller reprendre cette collecte terminée dans le dossier "Download". Une fenêtre s'affichera vous demandant si vous voulez
 calculer les altitudes et dénivelés. Cliquez sur OK.
 </p>
@@ -602,7 +602,7 @@ les photos et les fichiers nécessaires à son exploitation ultérieure.
     Fermer
 
 </button>
-<p> <i><small>© 2026 – CDSI69 – Développement : Claude Frey (CDRP69), avec l'assistance d'OpenAI ChatGPT. Tous droits réservés. Toute reproduction, modification ou diffusion nécessite une autorisation préalable.</small><i></i></p>
+<p> <i><small>© 2026 – CDSI69 - V 2.18 – Développement : Claude Frey (CDRP69), avec l'assistance d'OpenAI ChatGPT. Tous droits réservés. Toute reproduction, modification ou diffusion nécessite une autorisation préalable.</small><i></i></p>
 </body>
 
 </html>
