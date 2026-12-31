@@ -85,11 +85,13 @@ let dernierPointCollecte = null;
 const DISTANCE_MINI = 3;      // seuil anti-jitter (mètres)
 
 // Filtrage des positions enregistrées pendant une collecte pédestre.
-const PRECISION_GPS_MAXI = 50;          // mètres
-const VITESSE_GPS_MAXI_KMH = 12;        // km/h
-const DELAI_RUPTURE_TRACE = 120000;     // 2 minutes
+const PRECISION_GPS_MAXI = 50;          // précision horizontale maximale (mètres)
+const VITESSE_GPS_MAXI_KMH = 160;       // rejet des sauts manifestement aberrants
+const DELAI_RUPTURE_TRACE = 120000;     // 2 minutes sans position fiable
 let dernierePositionAccepteeCollecte = null;
 let positionCandidateRepriseCollecte = null;
+let interruptionsGPSCollecte = [];
+let interruptionGPSCollecteActive = null;
 
 // Surveillance du GPS pendant une collecte
 const DELAI_SURVEILLANCE_GPS = 60000;       // 60 secondes
@@ -141,7 +143,7 @@ function mettreAJourPositionGPS(latitude, longitude) {
 }
 
 
-function mettreAJourTraceCollecte(latitude, longitude, altitude, altitudePrecision) {
+function mettreAJourTraceCollecte(latitude, longitude, altitude, altitudePrecision, horodatage, nouveauSegment) {
 
     // Ne rien enregistrer si aucune collecte n'est en cours
     if (collecteEnCoursPourEcran !== true) return;
@@ -187,7 +189,8 @@ function mettreAJourTraceCollecte(latitude, longitude, altitude, altitudePrecisi
         longitude: longitude,
         altitude: altitude,
         altitudePrecision: altitudePrecision,
-        timestamp: arguments.length > 4 ? arguments[4] : Date.now()
+        timestamp: Number.isFinite(Number(horodatage)) ? Number(horodatage) : Date.now(),
+        nouveauSegment: nouveauSegment === true
     };
 
     // Premier point de la trace
@@ -220,8 +223,10 @@ function mettreAJourTraceCollecte(latitude, longitude, altitude, altitudePrecisi
             // Ignorer les petits déplacements dus aux imprécisions GPS
             if (distance < DISTANCE_MINI) return;
 
-            // Mettre à jour le compteur et le dernier point retenu
-            distanceCollecte += distance;
+            // Ne jamais compter la liaison entre deux segments distincts.
+            if (pointActuel.nouveauSegment !== true) {
+                distanceCollecte += distance;
+            }
             dernierPointCollecte = pointActuel;
 
             // Enregistrer le point dans la trace
@@ -307,6 +312,8 @@ function preparerCollecte() {
     mesuresAltimetriques = [];
     dernierePositionAccepteeCollecte = null;
     positionCandidateRepriseCollecte = null;
+    interruptionsGPSCollecte = [];
+    interruptionGPSCollecteActive = null;
     afficherDistanceCollecte();
 
     if (groupeWaypoints) {
@@ -342,7 +349,49 @@ function distanceEntrePositionsGPS(a, b) {
     return 2 * r * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-function accepterMesureGPSCollecte(mesure) {
+function commencerInterruptionGPSCollecte(raison, mesure) {
+    if (interruptionGPSCollecteActive) {
+        // Une nouvelle mesure douteuse invalide la candidate de reprise précédente.
+        positionCandidateRepriseCollecte = null;
+        return;
+    }
+
+    interruptionGPSCollecteActive = {
+        raison: raison,
+        debut: Number(mesure && mesure.timestamp) || Date.now(),
+        fin: null,
+        positionAvant: dernierePositionAccepteeCollecte
+            ? {
+                latitude: dernierePositionAccepteeCollecte.latitude,
+                longitude: dernierePositionAccepteeCollecte.longitude,
+                timestamp: dernierePositionAccepteeCollecte.timestamp
+            }
+            : null,
+        positionApres: null
+    };
+
+    positionCandidateRepriseCollecte = null;
+}
+
+function terminerInterruptionGPSCollecte(mesureReprise) {
+    if (!interruptionGPSCollecteActive) return;
+
+    interruptionGPSCollecteActive.fin = Number(mesureReprise.timestamp) || Date.now();
+    interruptionGPSCollecteActive.positionApres = {
+        latitude: mesureReprise.latitude,
+        longitude: mesureReprise.longitude,
+        timestamp: mesureReprise.timestamp
+    };
+    interruptionGPSCollecteActive.dureeMs = Math.max(
+        0,
+        interruptionGPSCollecteActive.fin - interruptionGPSCollecteActive.debut
+    );
+
+    interruptionsGPSCollecte.push(interruptionGPSCollecteActive);
+    interruptionGPSCollecteActive = null;
+}
+
+function accepterMesureGPSCollecte(mesure, nouveauSegment) {
     const mesureConservee = {
         latitude: mesure.latitude,
         longitude: mesure.longitude,
@@ -351,6 +400,7 @@ function accepterMesureGPSCollecte(mesure) {
         accuracy: mesure.accuracy,
         timestamp: mesure.timestamp
     };
+
     mesuresAltimetriques.push(mesureConservee);
     if (identifiantCollecte) {
         enregistrerMesureGPSDansBDD(identifiantCollecte, mesureConservee)
@@ -358,9 +408,14 @@ function accepterMesureGPSCollecte(mesure) {
                 console.error("CDSI69 : échec de sauvegarde d'une mesure GPS dans IndexedDB.", erreur);
             });
     }
+
     mettreAJourTraceCollecte(
-        mesure.latitude, mesure.longitude, mesure.altitude,
-        mesure.altitudePrecision, mesure.timestamp
+        mesure.latitude,
+        mesure.longitude,
+        mesure.altitude,
+        mesure.altitudePrecision,
+        mesure.timestamp,
+        nouveauSegment === true
     );
     dernierePositionAccepteeCollecte = mesure;
 }
@@ -370,61 +425,87 @@ function enregistrerPositionCollecteSiFiable(mesure) {
     const lon = Number(mesure.longitude);
     const accuracy = Number(mesure.accuracy);
     const timestamp = Number(mesure.timestamp);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
-        !Number.isFinite(accuracy) || accuracy > PRECISION_GPS_MAXI ||
-        !Number.isFinite(timestamp)) return;
+
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(timestamp)) {
+        commencerInterruptionGPSCollecte("position_invalide", mesure);
+        return;
+    }
 
     mesure.latitude = lat;
     mesure.longitude = lon;
-    mesure.accuracy = accuracy;
     mesure.timestamp = timestamp;
 
-    // Après rechargement/reprise, repartir du dernier point déjà sauvegardé
-    // lorsque celui-ci possède un horodatage exploitable.
+    if (!Number.isFinite(accuracy) || accuracy > PRECISION_GPS_MAXI) {
+        commencerInterruptionGPSCollecte("precision_insuffisante", mesure);
+        return;
+    }
+    mesure.accuracy = accuracy;
+
+    // Après rechargement/reprise, retrouver le dernier point fiable sauvegardé.
     if (!dernierePositionAccepteeCollecte && Array.isArray(traceParcourue) && traceParcourue.length) {
         const dernier = traceParcourue[traceParcourue.length - 1];
         if (Number.isFinite(Number(dernier.timestamp))) {
             dernierePositionAccepteeCollecte = {
-                latitude: Number(dernier.latitude), longitude: Number(dernier.longitude),
-                timestamp: Number(dernier.timestamp)
+                latitude: Number(dernier.latitude),
+                longitude: Number(dernier.longitude),
+                timestamp: Number(dernier.timestamp),
+                accuracy: Number(dernier.accuracy)
             };
         }
     }
 
     if (!dernierePositionAccepteeCollecte) {
-        accepterMesureGPSCollecte(mesure);
+        accepterMesureGPSCollecte(mesure, false);
         return;
     }
 
-    // Après plus de deux minutes sans position acceptée, exiger deux
-    // positions fiables et cohérentes avant de reprendre l'enregistrement.
-    if (positionCandidateRepriseCollecte) {
+    // Si une interruption est en cours, exiger deux positions fiables
+    // successives et cohérentes avant de reprendre sur un nouveau segment.
+    if (interruptionGPSCollecteActive || positionCandidateRepriseCollecte) {
+        if (!positionCandidateRepriseCollecte) {
+            positionCandidateRepriseCollecte = mesure;
+            return;
+        }
+
         const candidate = positionCandidateRepriseCollecte;
-        const dtCandidate = (timestamp - candidate.timestamp) / 1000;
+        const dtCandidate = (timestamp - Number(candidate.timestamp)) / 1000;
         if (dtCandidate <= 0 || dtCandidate > DELAI_RUPTURE_TRACE / 1000) {
             positionCandidateRepriseCollecte = mesure;
             return;
         }
+
         const vitesseCandidate = distanceEntrePositionsGPS(candidate, mesure) / dtCandidate * 3.6;
-        if (vitesseCandidate > VITESSE_GPS_MAXI_KMH) {
-            positionCandidateRepriseCollecte = mesure;
+        if (!Number.isFinite(vitesseCandidate) || vitesseCandidate > VITESSE_GPS_MAXI_KMH) {
+            positionCandidateRepriseCollecte = null;
+            commencerInterruptionGPSCollecte("vitesse_aberrante", mesure);
             return;
         }
+
+        terminerInterruptionGPSCollecte(candidate);
         positionCandidateRepriseCollecte = null;
-        accepterMesureGPSCollecte(candidate);
-        accepterMesureGPSCollecte(mesure);
+        // Le premier point repris démarre un nouveau segment : aucune distance
+        // n'est comptée entre la dernière position d'avant et la reprise.
+        accepterMesureGPSCollecte(candidate, true);
+        accepterMesureGPSCollecte(mesure, false);
         return;
     }
 
-    const dt = (timestamp - dernierePositionAccepteeCollecte.timestamp) / 1000;
+    const dt = (timestamp - Number(dernierePositionAccepteeCollecte.timestamp)) / 1000;
     if (dt <= 0) return;
+
     if (dt > DELAI_RUPTURE_TRACE / 1000) {
+        commencerInterruptionGPSCollecte("absence_position", mesure);
         positionCandidateRepriseCollecte = mesure;
         return;
     }
+
     const vitesse = distanceEntrePositionsGPS(dernierePositionAccepteeCollecte, mesure) / dt * 3.6;
-    if (vitesse > VITESSE_GPS_MAXI_KMH) return;
-    accepterMesureGPSCollecte(mesure);
+    if (!Number.isFinite(vitesse) || vitesse > VITESSE_GPS_MAXI_KMH) {
+        commencerInterruptionGPSCollecte("vitesse_aberrante", mesure);
+        return;
+    }
+
+    accepterMesureGPSCollecte(mesure, false);
 }
 
 function traiterPositionGPS(position) {

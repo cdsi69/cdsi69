@@ -161,8 +161,14 @@ function sauvegarderCollecte() {
 
     traceParcourue,
 
-    // Toutes les mesures GPS reçues, indépendamment du filtre de 3 mètres.
+    // Mesures GPS validées et historique des interruptions éventuelles.
     mesuresAltimetriques: mesuresAltimetriques || [],
+    interruptionsGPSCollecte: Array.isArray(interruptionsGPSCollecte)
+        ? interruptionsGPSCollecte
+        : [],
+    interruptionGPSCollecteActive: interruptionGPSCollecteActive || null,
+    positionCandidateRepriseCollecte: positionCandidateRepriseCollecte || null,
+    dernierePositionAccepteeCollecte: dernierePositionAccepteeCollecte || null,
 
     contenuGPX,
 
@@ -314,6 +320,12 @@ traceParcourue = Array.isArray(collecte.traceParcourue)
 mesuresAltimetriques = Array.isArray(collecte.mesuresAltimetriques)
     ? collecte.mesuresAltimetriques
     : [];
+interruptionsGPSCollecte = Array.isArray(collecte.interruptionsGPSCollecte)
+    ? collecte.interruptionsGPSCollecte
+    : [];
+interruptionGPSCollecteActive = collecte.interruptionGPSCollecteActive || null;
+positionCandidateRepriseCollecte = collecte.positionCandidateRepriseCollecte || null;
+dernierePositionAccepteeCollecte = collecte.dernierePositionAccepteeCollecte || null;
     altimetrieCollecte = collecte.altimetrie || null;
 
 // Restaurer le dernier point retenu pour poursuivre
