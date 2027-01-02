@@ -658,6 +658,7 @@
 
 <label>Nuisances :</label>
 
+<div class="ligneNuisanceSuricate">
 <select id="nuisances" onchange="gererNuisance()">
     <option value="">Choisir une nuisance...</option>
     <option value="BRUIT_ROUTIER">Bruit routier</option>
@@ -671,6 +672,12 @@
     <option value="CHASSE">Chasse</option>
     <option value="AUTRE">Autre</option>
 </select>
+
+<button id="btnOuvrirSuricate" type="button" class="btnSuricate"
+        aria-label="Ouvrir un signalement Suricate" title="Créer un signalement Suricate">
+    🚩 Suricate
+</button>
+</div>
 
 <div id="zoneAutreNuisance" style="display:none;">
 
@@ -688,10 +695,6 @@
         placeholder="Préciser la nuisance">
 
 </div>
-
-<button id="btnOuvrirSuricate" type="button" class="btnSuricate">
-    🚩 SURICATE
-</button>
 
 <div class="titreChampDictee">
 
@@ -764,16 +767,80 @@
 <!-- Fenêtre indépendante du module Suricate -->
 <div id="fenetreSuricate" class="modal cache" role="dialog"
      aria-modal="true" aria-labelledby="titreFenetreSuricate">
-    <div class="modal-contenu">
-        <h2 id="titreFenetreSuricate">🚩 Signalement Suricate</h2>
-        <p>
-            Le module de signalement sera préparé ici.
-        </p>
-        <p>
-            Aucun signalement n'est encore créé ni transmis.
-        </p>
-        <div class="modal-boutons">
-            <button id="btnFermerSuricate" type="button">Retour à la fiche WP</button>
+    <div class="modal-contenu" style="text-align:left; max-width:520px;">
+        <h2 id="titreFenetreSuricate">🚩 Suricate</h2>
+        <div class="modal-boutons" style="margin-bottom:12px;">
+            <button id="btnVoirSignalements" type="button">Mes signalements enregistrés</button>
+        </div>
+        <div id="suricateVueFormulaire">
+        <h3 style="margin-top:0;">Nouveau signalement</h3>
+        <div class="suricate-mode-test" role="status">
+            <strong>MODE TEST — TRANSMISSION DÉSACTIVÉE</strong>
+            <span>Aucun signalement ne sera envoyé à Suricate. Les données restent sur ce téléphone.</span>
+        </div>
+
+        <div style="background:#f2f2f2;border-radius:8px;padding:10px;margin-bottom:12px;">
+            <strong>Localisation du waypoint</strong>
+            <div id="suricateCoordonnees" style="font-size:0.9em;margin-top:4px;">Coordonnées non disponibles</div>
+        </div>
+
+        <form id="formulaireSuricate">
+            <label for="suricateActivite"><strong>Activité concernée</strong></label>
+            <input id="suricateActivite" type="text" value="Randonnée pédestre" readonly
+                   style="width:100%;box-sizing:border-box;margin:5px 0 12px;padding:9px;">
+
+            <label for="suricateNature"><strong>Nature du problème *</strong></label>
+            <select id="suricateNature" required style="width:100%;box-sizing:border-box;margin:5px 0 12px;padding:9px;">
+                <option value="">Sélectionner une nature…</option>
+                <option value="0">Balisage / Signalétique</option>
+                <option value="1">Conflits d’usage</option>
+                <option value="2">Incident / Sécurité</option>
+                <option value="3">Environnement</option>
+            </select>
+
+            <label for="suricateAmpleur"><strong>Ampleur du problème *</strong></label>
+            <select id="suricateAmpleur" required style="width:100%;box-sizing:border-box;margin:5px 0 12px;padding:9px;">
+                <option value="">Sélectionner l’ampleur…</option>
+                <option value="0">Utilisation possible</option>
+                <option value="1">Utilisation difficile</option>
+                <option value="2">Utilisation impossible</option>
+            </select>
+
+            <label for="suricateDescription"><strong>Description du problème *</strong></label>
+            <textarea id="suricateDescription" required rows="4" maxlength="3000"
+                      placeholder="Décrivez précisément le problème et son emplacement…"
+                      style="width:100%;box-sizing:border-box;margin:5px 0 12px;padding:9px;"></textarea>
+
+            <label for="suricateEmail"><strong>Votre adresse courriel *</strong></label>
+            <input id="suricateEmail" type="email" required autocomplete="email"
+                   placeholder="nom@exemple.fr"
+                   style="width:100%;box-sizing:border-box;margin:5px 0 12px;padding:9px;">
+
+            <label for="suricatePhotos"><strong>Photographies (facultatif, 3 maximum)</strong></label>
+            <input id="suricatePhotos" type="file" accept="image/*" capture="environment" multiple
+                   style="display:block;width:100%;margin:7px 0;">
+            <div id="suricateListePhotos" style="font-size:0.85em;color:#555;margin-bottom:12px;">Aucune photo sélectionnée.</div>
+
+            <p style="font-size:0.8em;color:#666;">
+                * Champs obligatoires. La localisation est reprise du waypoint au moment de l’ouverture du formulaire.
+            </p>
+            <div id="suricateMessage" role="status" aria-live="polite"
+                 style="display:none;padding:9px;border-radius:6px;margin:10px 0;background:#fff3cd;color:#664d03;"></div>
+
+            <div class="modal-boutons">
+                <button id="btnEnregistrerSuricate" type="submit">Enregistrer sur ce téléphone</button>
+                <button id="btnFermerSuricate" type="button">Annuler / Retour à la fiche WP</button>
+            </div>
+        </form>
+        </div>
+        <div id="suricateVueListe" class="cache" aria-live="polite">
+            <h3>Mes signalements enregistrés</h3>
+            <p style="font-size:0.9em;color:#555;">Ces signalements sont conservés uniquement sur ce téléphone. Aucun envoi à Suricate n'est effectué.</p>
+            <div id="suricateListeEnregistree"></div>
+            <div class="modal-boutons" style="margin-top:12px;">
+                <button id="btnRetourFormulaireSuricate" type="button">Retour au formulaire</button>
+                <button id="btnFermerListeSuricate" type="button">Fermer</button>
+            </div>
         </div>
     </div>
 </div>
@@ -1110,7 +1177,7 @@ window.onerror = function(message, source, lineno, colno, erreur) {
 <script src="js/export.js?v=20260825"></script>
 <script src="js/export_GPX.js?v=20260825"></script>
 <script src="js/xlsx.bundle.js?v=20260825"></script>
-<script src="js/suricate.js?v=1"></script>
+<script src="js/suricate.js?v=2"></script>
 <script src="js/app.js?v=20260825"></script>
 
 </body>

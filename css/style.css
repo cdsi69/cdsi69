@@ -1881,19 +1881,83 @@ html {
 }
 
 
-/* Module Suricate : bouton d'accès depuis la fiche WP */
-.btnSuricate {
-    display: block;
+/* Module Suricate : accès compact à droite du champ Nuisances */
+.ligneNuisanceSuricate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     width: 100%;
-    margin: 12px 0;
-    padding: 12px;
-    font-size: 17px;
+}
+
+.ligneNuisanceSuricate #nuisances {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 8px;
+}
+
+.btnSuricate {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 32px;
+    margin: 4px 0 8px;
+    padding: 5px 9px;
+    font-size: 13px;
     font-weight: bold;
-    border: 2px solid #a34a16;
+    border: 1px solid #1F4E79;
     border-radius: 8px;
-    background: #fff4e8;
-    color: #71320d;
+    background: #1F4E79;
+    color: white;
     cursor: pointer;
+    white-space: nowrap;
+}
+
+.btnSuricate:hover {
+    background: #2A6496;
+}
+
+/* Mode local : aucune transmission vers le service Suricate */
+.suricate-mode-test {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px;
+    margin: 8px 0 14px;
+    border: 1px solid #d6a84b;
+    border-radius: 8px;
+    background: #fff4d6;
+    color: #664d03;
+    font-size: 0.88em;
+}
+
+/* Boutons du formulaire Suricate : palette habituelle CDSI69 */
+#fenetreSuricate .modal-boutons button {
+    width: 100%;
+    padding: 11px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: #1F4E79;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+#fenetreSuricate .modal-boutons button:hover {
+    background: #2A6496;
+}
+
+#fenetreSuricate .modal-boutons button:disabled {
+    background: #B0B0B0;
+    cursor: wait;
+}
+
+#fenetreSuricate #btnFermerSuricate {
+    background: #6c757d;
+}
+
+#fenetreSuricate #btnFermerSuricate:hover {
+    background: #565e64;
 }
 
 #fenetreSuricate {
